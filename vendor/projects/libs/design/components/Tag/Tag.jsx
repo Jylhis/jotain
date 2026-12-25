@@ -1,8 +1,10 @@
+import { boxText } from "../Button/box-text.jsx";
+
 export function Tag({ href, className, children, ...rest }) {
   const El = href ? "a" : "span";
   return (
     <El className={"ds-tag" + (className ? " " + className : "")} href={href} {...rest}>
-      {children}
+      {boxText(children)}
     </El>
   );
 }

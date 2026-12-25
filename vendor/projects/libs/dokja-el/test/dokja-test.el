@@ -150,6 +150,13 @@ one repeats.  `dokja-test--root' is the directory."
       (should (member "Greet  Function  pkg/greet.go:4" cands))
       (should (equal (alist-get 'line (gethash "Name  Function  pkg/greet.go:8" table)) 8)))))
 
+(ert-deftest dokja-search-candidates-repeat-across-queries ()
+  (dokja-test--with-index '((0 . "explore-search.json") (0 . "explore-search.json"))
+    (let ((table (make-hash-table :test #'equal)))
+      (dokja--search-candidates dokja-test--root "greet name" table)
+      (should (equal (length (dokja--search-candidates dokja-test--root "greet name" table))
+                     3)))))
+
 (ert-deftest dokja-search-failure-is-reported-not-signalled ()
   (dokja-test--with-index '((2 . nil))
     (let ((dokja--last-message nil)

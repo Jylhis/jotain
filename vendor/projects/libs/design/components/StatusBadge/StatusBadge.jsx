@@ -1,3 +1,4 @@
+import { boxText } from "../Button/box-text.jsx";
 import { Icon } from "../Icon/Icon.jsx";
 
 const ICONS = { active: "check", archived: "archive", experimental: "warning", contributed: "code" };
@@ -13,7 +14,7 @@ export function StatusBadge({ status, children, className, ...rest }) {
       <span className="ds-status__glyph" aria-hidden="true">
         <Icon name={icon} />
       </span>
-      {children || status}
+      {boxText(children || status)}
     </span>
   );
 }

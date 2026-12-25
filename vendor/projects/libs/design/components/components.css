@@ -84,10 +84,19 @@
 /* A control keeps its words whole beside a neighbour that can shrink. */
 .ds-btn,
 .ds-tag,
+.ds-status,
+.ds-segmented,
+.ds-segmented__option,
+.ds-toast__action,
 .ds-kbd {
   box-sizing: border-box;
   max-width: 100%;
   overflow-wrap: break-word;
+}
+/* The text of a flex box, set by box-text.jsx: it shrinks and breaks a long word. */
+.ds-box-text,
+.ds-btn--search > span {
+  min-width: 0;
 }
 
 /* ── Button ─────────────────────────────────────────────── */
@@ -95,7 +104,7 @@
   font-family: var(--font-body);
   font-size: var(--type-ui-size);
   font-weight: 400;
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
   min-height: var(--control-h);
   padding: 0 var(--space-md);
   box-sizing: border-box;
@@ -128,7 +137,7 @@
 }
 .ds-btn--ghost {
   background: var(--color-bevel-face);
-  color: var(--color-text);
+  color: var(--color-bevel-face-foreground);
   border-color: var(--ds-bevel-raised);
 }
 .ds-btn--danger {
@@ -144,7 +153,7 @@
   padding: 0;
   color: var(--color-link);
   text-decoration: underline var(--border-focus);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--part-underline-offset);
   font-size: var(--type-ui-size);
 }
 .ds-btn--link:hover,
@@ -172,7 +181,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4em;
+  gap: var(--space-sm);
   border-style: solid;
   border-width: var(--border-bevel);
   border-bottom-width: var(--border-bevel-edge);
@@ -188,7 +197,7 @@
 .ds-btn[aria-pressed="true"]:enabled {
   border-bottom-width: var(--border-bevel);
   border-color: var(--ds-bevel-pressed);
-  transform: translateY(1px);
+  transform: translateY(var(--part-press));
 }
 .ds-btn:is(.ds-btn--primary):active:enabled:not([aria-disabled="true"]) {
   border-color: var(--ds-bevel-primary-pressed);
@@ -217,29 +226,25 @@
   block-size: var(--control-h);
   padding: 0;
   background: var(--color-bevel-face);
-  color: var(--color-text);
+  color: var(--color-bevel-face-foreground);
   border-color: var(--ds-bevel-raised);
   font-family: var(--font-body);
-  font-size: var(--type-lead-size);
+  font-size: var(--type-body-size);
   line-height: 1;
 }
 .ds-btn--search > span {
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
-}
-.ds-btn .ds-icon {
-  inline-size: 1.125em;
-  block-size: 1.125em;
+  gap: var(--space-sm);
 }
 
 /* ── Icon ───────────────────────────────────────────────── */
-/* Stroked icons draw in the text colour; buttons size them through .ds-btn .ds-icon. */
+/* Stroked icons draw in the text colour. */
 .ds-icon {
-  inline-size: 1.25em;
-  block-size: 1.25em;
+  inline-size: var(--part-icon);
+  block-size: var(--part-icon);
   flex: none;
-  vertical-align: -0.25em;
+  vertical-align: calc(1em - var(--part-icon)); /* centres on the text */
   fill: none;
   stroke: currentColor;
   stroke-width: 1.75;
@@ -248,11 +253,11 @@
 }
 /* Icons sized by CSS hold at least the 1.5px stroke the Icon component sets for a numeric size
    below 21px, and the 1.75/24 ratio above it. vector-effect is not inherited, so it goes on the
-   shapes; em on a shape is the icon's font-size, so the second term is size * 1.75 / 24. An
-   inline style means the component sized the icon itself. */
+   shapes; em on a shape is the icon's font-size, so the second term is the size times
+   --part-icon-stroke. An inline style means the component sized the icon itself. */
 .ds-icon:not([style]) > * {
   vector-effect: non-scaling-stroke;
-  stroke-width: max(1.5px, 0.0911em);
+  stroke-width: max(var(--part-icon-stroke-min), var(--part-icon) * var(--part-icon-stroke));
 }
 .ds-status .ds-icon:not([style]) > *,
 .ds-steps__glyph .ds-icon:not([style]) > *,
@@ -260,27 +265,23 @@
 .ds-mark__chevron:not([style]) > *,
 .ds-link__icon:not([style]) > * {
   vector-effect: non-scaling-stroke;
-  stroke-width: max(1.5px, 0.0729em);
-}
-.ds-btn .ds-icon:not([style]) > * {
-  vector-effect: non-scaling-stroke;
-  stroke-width: max(1.5px, 0.082em);
+  stroke-width: max(var(--part-icon-stroke-min), 1em * var(--part-icon-stroke));
 }
 
 /* ── Kbd ────────────────────────────────────────────────── */
 .ds-kbd {
   display: inline-block;
-  min-width: 1.6em;
+  min-width: var(--space-lg);
   box-sizing: border-box;
   text-align: center;
-  font: 500 var(--type-label-size) / 1.6 var(--font-mono);
-  padding: 0 0.375rem;
+  font: 500 var(--type-label-size) / var(--type-body-line-height) var(--font-mono);
+  padding: 0 var(--space-xs);
   border: var(--border-hairline) solid;
   border-color: var(--ds-bevel-raised);
   border-bottom-width: var(--border-bevel);
   border-radius: var(--radius);
   background: var(--color-bevel-face);
-  color: var(--color-text);
+  color: var(--color-bevel-face-foreground);
   white-space: nowrap;
   vertical-align: baseline;
 }
@@ -291,7 +292,7 @@
 }
 .ds-kbd-chord {
   display: inline-flex;
-  gap: 0.25em;
+  gap: var(--space-xs);
   align-items: baseline;
 }
 
@@ -299,8 +300,8 @@
 .ds-tag {
   display: inline-flex;
   align-items: center;
-  font: 500 var(--type-label-size) / 1.5 var(--font-mono);
-  padding: 1px var(--space-sm);
+  font: 500 var(--type-label-size) / var(--type-body-line-height) var(--font-mono);
+  padding: var(--space-2xs) var(--space-sm);
   border-radius: var(--radius);
   background: var(--color-bg-subtle);
   border: var(--border-hairline) solid var(--color-border);
@@ -311,7 +312,7 @@
 }
 a.ds-tag {
   text-decoration: underline var(--border-focus);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--part-underline-offset);
   cursor: pointer;
 }
 a.ds-tag:hover {
@@ -333,7 +334,7 @@ a.ds-row__link .ds-row__title,
 .ds-menu__item:not([aria-disabled="true"]) .ds-menu__label {
   text-decoration: underline var(--border-focus);
   text-decoration-skip-ink: none;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--part-underline-offset);
 }
 :is(
     .ds-navbar__col,
@@ -369,21 +370,20 @@ a.ds-row__link .ds-row__title,
 
 /* ── Mark — personal brand mark: jy ❯ ───────────────────── */
 /* Plex Mono lacks the chevron glyph, so the chevron is the chevron-right icon.
-   Once per surface; the clamp keeps it at or below 56px. */
+   Once per surface; the clamp keeps it at or below the display size. */
 .ds-mark {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-mono);
-  font-size: min(1em, 56px);
+  font-size: min(1em, var(--type-display-size));
   font-weight: 500;
   line-height: 1;
   color: var(--color-text-heading);
-  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 .ds-mark__chevron {
   color: var(--color-primary);
-  margin-inline-start: 0.2em;
+  margin-inline-start: var(--space-xs);
   inline-size: 1em;
   block-size: 1em;
   vertical-align: baseline;
@@ -396,8 +396,8 @@ a.ds-row__link .ds-row__title,
 .ds-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 24px;
+  gap: var(--space-xs);
+  min-height: var(--space-lg);
   padding: 0 var(--space-sm);
   box-sizing: border-box;
   font: 500 var(--type-label-size) / 1 var(--font-mono);
@@ -405,7 +405,6 @@ a.ds-row__link .ds-row__title,
   background: var(--color-surface);
   border: var(--border-hairline) solid var(--color-border);
   border-radius: var(--radius);
-  white-space: nowrap;
 }
 .ds-status .ds-icon {
   inline-size: 1em;
@@ -436,7 +435,7 @@ a.ds-row__link .ds-row__title,
   border-radius: var(--radius);
   font-family: var(--font-body);
   font-size: var(--type-ui-size);
-  line-height: 1.45;
+  line-height: var(--type-small-line-height);
 }
 .ds-alert__head {
   font-family: var(--font-mono);
@@ -531,8 +530,8 @@ a.ds-row__link .ds-row__title,
 }
 .ds-callout li {
   position: relative;
-  padding-block: 0.3rem;
-  padding-inline-start: 1.5em;
+  padding-block: var(--space-xs);
+  padding-inline-start: var(--space-lg);
   font-size: var(--type-body-size);
 }
 .ds-callout li::before {
@@ -571,7 +570,7 @@ a.ds-row__link .ds-row__title,
 .ds-term__body {
   padding: var(--space-sm) var(--space-md);
   font-size: var(--type-ui-size);
-  line-height: 1.6;
+  line-height: var(--type-body-line-height);
 }
 .ds-term__entry + .ds-term__entry {
   margin-top: var(--space-xs);
@@ -659,7 +658,7 @@ a.ds-row__link .ds-row__title,
   font-size: var(--type-ui-size);
   color: var(--color-text-muted);
   margin: 0 0 var(--space-sm);
-  line-height: 1.45;
+  line-height: var(--type-small-line-height);
 }
 .ds-card__tags {
   display: flex;
@@ -672,7 +671,7 @@ a.ds-row__link .ds-row__title,
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  font: 400 var(--type-ui-size) / 1.4 var(--font-body);
+  font: 400 var(--type-ui-size) / var(--type-ui-line-height) var(--font-body);
 }
 .ds-field__label {
   font-size: var(--type-ui-size);
@@ -689,8 +688,8 @@ a.ds-row__link .ds-row__title,
 .ds-field__help {
   font-size: var(--type-small-size);
   color: var(--color-text-muted);
-  min-height: 1.4em;
-  line-height: 1.4;
+  min-height: 1lh;
+  line-height: var(--type-ui-line-height);
 }
 .ds-field__help--error {
   color: var(--color-status-err);
@@ -698,7 +697,7 @@ a.ds-row__link .ds-row__title,
 .ds-field__input {
   font-family: var(--font-body);
   font-size: var(--type-ui-size);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
   color: var(--color-text);
   /* Recessed on the raised surface. */
   background: var(--color-surface-raised);
@@ -712,9 +711,9 @@ a.ds-row__link .ds-row__title,
   transition: background-color var(--transition-fast);
 }
 textarea.ds-field__input {
-  min-height: 6rem;
+  min-height: calc(2 * var(--space-2xl));
   padding: var(--space-sm);
-  line-height: 1.5;
+  line-height: var(--type-body-line-height);
   resize: vertical;
 }
 .ds-field__input::placeholder {
@@ -785,9 +784,9 @@ textarea.ds-field__input {
   border: var(--border-hairline) solid var(--color-code-border);
   border-bottom: none;
   border-radius: var(--radius) var(--radius) 0 0;
-  padding: 0.4rem 1rem;
+  padding: var(--space-sm) var(--space-md);
   display: inline-block;
-  margin-bottom: -1px;
+  margin-bottom: calc(-1 * var(--border-hairline));
 }
 .ds-codeblock pre {
   --ds-scroll-bg: var(--color-code-bg);
@@ -797,7 +796,7 @@ textarea.ds-field__input {
   padding: var(--space-md);
   margin: 0;
   overflow-x: auto;
-  line-height: 1.55;
+  line-height: var(--type-code-line-height);
   font-size: var(--type-code-size);
   color: var(--color-code-text);
 }
@@ -854,7 +853,7 @@ textarea.ds-field__input {
   font-size: var(--type-h3-size);
   font-weight: 500;
   color: var(--color-text-heading);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
   margin: 0;
 }
 .ds-cv__when {
@@ -895,10 +894,10 @@ textarea.ds-field__input {
 .ds-cv__desc {
   font-family: var(--font-body);
   font-size: var(--type-body-size);
-  line-height: 1.6;
+  line-height: var(--type-body-line-height);
   color: var(--color-text);
   margin: var(--space-sm) 0 0;
-  max-width: 72ch;
+  max-width: var(--layout-content-max);
 }
 .ds-cv__highlights {
   list-style: none;
@@ -907,21 +906,21 @@ textarea.ds-field__input {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xs);
-  max-width: 72ch;
+  max-width: var(--layout-content-max);
 }
 .ds-cv__hl {
   font-family: var(--font-body);
   font-size: var(--type-body-size);
-  line-height: 1.6;
+  line-height: var(--type-body-line-height);
   color: var(--color-text);
-  padding-inline-start: 1.35rem;
-  text-indent: -1.35rem;
+  padding-inline-start: var(--space-lg);
+  text-indent: calc(-1 * var(--space-lg));
 }
 .ds-cv__hl::before {
   content: "·";
   content: "·" / "";
   display: inline-block;
-  width: 1.35rem;
+  width: var(--space-lg);
   text-indent: 0;
   color: var(--color-label);
   font-family: var(--font-mono);
@@ -934,7 +933,7 @@ textarea.ds-field__input {
   margin: 0;
   color: var(--color-text);
   display: grid;
-  grid-template-columns: minmax(6rem, max-content) 1fr;
+  grid-template-columns: minmax(var(--space-3xl), max-content) 1fr;
 }
 .ds-skills__row {
   display: grid;
@@ -967,15 +966,17 @@ textarea.ds-field__input {
   color: var(--color-text);
 }
 .ds-log__entry {
+  /* The first line of the text: the date shares it and the node centres on it. */
+  --ds-log-line: calc(var(--type-body-size) * var(--type-body-line-height));
   display: grid;
-  grid-template-columns: 11ch 2ch 1fr;
+  grid-template-columns: var(--part-word-column) var(--space-md) 1fr;
   gap: 0 var(--space-sm);
 }
 .ds-log__date {
   font-family: var(--font-mono);
   font-size: var(--type-data-size);
   color: var(--color-label);
-  padding-top: 0.28em;
+  line-height: var(--ds-log-line);
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
@@ -991,17 +992,17 @@ textarea.ds-field__input {
    element empty. */
 .ds-log__node {
   display: block;
-  inline-size: 0.4em;
-  block-size: 0.4em;
-  margin: 0.6em auto 0;
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  margin: calc((var(--ds-log-line) - var(--space-sm)) / 2) auto 0;
   background: var(--color-rule);
 }
 .ds-log__gutter::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: 1.5em;
-  bottom: -0.4em;
+  top: var(--ds-log-line);
+  bottom: calc((var(--space-sm) - var(--ds-log-line)) / 2);
   width: var(--border-hairline);
   background: var(--color-border);
 }
@@ -1009,12 +1010,12 @@ textarea.ds-field__input {
   display: none;
 }
 .ds-log__body {
-  padding-bottom: 1.1em;
+  padding-bottom: var(--space-md);
 }
 .ds-log__what {
   margin: 0;
   color: var(--color-text);
-  line-height: 1.5;
+  line-height: var(--type-body-line-height);
 }
 .ds-log__ref {
   font-family: var(--font-mono);
@@ -1025,7 +1026,7 @@ textarea.ds-field__input {
   /* breakpoints.sm */
   /* The date stays: it sits above the entry, beside the trunk. */
   .ds-log__entry {
-    grid-template-columns: 2ch 1fr;
+    grid-template-columns: var(--space-md) 1fr;
     grid-template-rows: auto 1fr;
   }
   .ds-log__date {
@@ -1048,7 +1049,7 @@ textarea.ds-field__input {
 .ds-breadcrumb {
   font-family: var(--font-body);
   font-size: var(--type-small-size);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
   display: flex;
   gap: var(--space-xs);
   align-items: center;
@@ -1058,7 +1059,7 @@ textarea.ds-field__input {
 .ds-breadcrumb a {
   color: var(--color-link);
   text-decoration: underline var(--border-focus);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--part-underline-offset);
 }
 .ds-breadcrumb a:hover,
 .ds-breadcrumb a:active {
@@ -1088,7 +1089,7 @@ textarea.ds-field__input {
   }
   /* Below 16px, iOS Safari zooms the page on focus; elements.css does the same. */
   .ds-field__input {
-    font-size: max(1rem, var(--type-ui-size));
+    font-size: var(--type-ui-size);
   }
   .ds-btn {
     display: inline-flex;
@@ -1138,7 +1139,7 @@ textarea.ds-field__input {
   border-collapse: collapse;
   font-family: var(--font-mono);
   font-size: var(--type-ui-size);
-  line-height: 1.3;
+  line-height: var(--type-label-line-height);
   color: var(--color-text);
 }
 /* Wrap a table in .ds-table-scroll when its columns cannot compress further —
@@ -1162,7 +1163,7 @@ textarea.ds-field__input {
 .ds-table--scroll tbody :is(td, th):first-child {
   white-space: normal;
   overflow-wrap: anywhere;
-  min-width: 12ch;
+  min-width: var(--part-word-column);
 }
 .ds-table-scroll .ds-table caption {
   padding: var(--space-sm) var(--space-sm) 0;
@@ -1232,11 +1233,12 @@ textarea.ds-field__input {
   }
   .ds-table--stack caption {
     display: block;
+    overflow-wrap: anywhere;
   }
   .ds-table--stack thead {
     position: absolute;
-    width: 1px;
-    height: 1px;
+    width: var(--border-hairline);
+    height: var(--border-hairline);
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
@@ -1260,9 +1262,10 @@ textarea.ds-field__input {
   }
   .ds-table--stack tbody :is(td, th):not(:first-child) {
     display: grid;
-    grid-template-columns: minmax(8rem, 40%) 1fr;
+    grid-template-columns: minmax(var(--part-label-column), 40%) minmax(0, 1fr);
     gap: var(--space-sm);
     text-align: start;
+    overflow-wrap: anywhere;
   }
   /* The label is already the column header: alt text "" keeps screen readers
      from reading it twice. Browsers without alt text keep the first line. */
@@ -1294,12 +1297,12 @@ textarea.ds-field__input {
   box-sizing: border-box;
   font-family: var(--font-body);
   font-size: var(--type-ui-size);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
   min-height: var(--control-h);
   white-space: nowrap;
   padding: 0 var(--space-md);
   background: var(--color-bevel-face);
-  color: var(--color-text);
+  color: var(--color-bevel-face-foreground);
   border: var(--border-bevel) solid;
   border-color: var(--ds-bevel-raised);
   border-bottom: var(--border-rule) solid var(--color-rule);
@@ -1331,7 +1334,7 @@ textarea.ds-field__input {
 /* The list scrolls sideways, so the ring sits inside the key. */
 .ds-tabs__tab:focus-visible {
   outline: var(--focus-ring);
-  outline-offset: calc(-1 * (var(--focus-ring-width) + var(--border-bevel) + 1px));
+  outline-offset: calc(-1 * (var(--focus-ring-width) + var(--border-bevel) + var(--border-hairline)));
 }
 .ds-tabs__panel {
   padding: var(--space-md) 0 0;
@@ -1350,7 +1353,7 @@ textarea.ds-field__input {
 /* After the base rule: an equal-specificity rule earlier in the sheet would lose to it. */
 @media (pointer: coarse) {
   .ds-pager {
-    gap: max(var(--space-sm), 0.5rem); /* 8px between touch targets, also at compact density */
+    gap: max(var(--space-sm), var(--part-touch-gap)); /* 8px between touch targets, also at compact density */
   }
 }
 .ds-pager a,
@@ -1376,7 +1379,7 @@ textarea.ds-field__input {
 .ds-pager a:active {
   border-bottom-width: var(--border-bevel);
   border-color: var(--ds-bevel-pressed);
-  transform: translateY(1px);
+  transform: translateY(var(--part-press));
 }
 .ds-pager [aria-current="page"] {
   color: var(--color-selection-bg-foreground);
@@ -1421,7 +1424,7 @@ textarea.ds-field__input {
   box-sizing: border-box;
   /* elements.css drops the end margin of a last child, which would pull the dialog off centre. */
   margin: auto;
-  width: min(32rem, calc(100vw - 2 * var(--space-md)));
+  width: min(var(--part-dialog), 100vw - 2 * var(--space-md));
   max-width: none;
   max-height: calc(100dvh - 2 * var(--space-md));
   overflow: hidden;
@@ -1452,7 +1455,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-family: var(--font-heading);
   font-size: var(--type-h2-size);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: var(--type-h2-line-height);
   color: var(--color-text-heading);
   margin: 0;
 }
@@ -1462,7 +1465,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-modal__body {
   font-family: var(--font-body);
   color: var(--color-text);
-  line-height: 1.55;
+  line-height: var(--type-body-line-height);
   margin: 0;
   flex: 1 1 auto;
   min-height: 0;
@@ -1545,7 +1548,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
    a 3px marker in the rule colour. */
 .ds-cell {
   display: grid;
-  grid-template-columns: 11rem 1fr auto;
+  grid-template-columns: var(--part-key-column) 1fr auto;
   align-items: baseline;
   gap: var(--space-sm) var(--space-md);
   min-height: var(--cell-h);
@@ -1568,7 +1571,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   position: absolute;
   inset-inline-start: 0;
   top: calc(var(--cell-h) / 2);
-  width: 6px;
+  width: var(--space-sm);
   height: var(--border-hairline);
   background: var(--color-border-strong);
 }
@@ -1595,7 +1598,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-family: var(--font-mono);
   font-size: var(--type-data-size);
   color: var(--color-label);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
 }
 .ds-cell__note {
   display: inline-block; /* keeps the underline of the key off the note */
@@ -1606,7 +1609,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 .ds-cell__value {
   font-size: var(--type-body-size);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
 }
 .ds-cell__value--mono {
   font-family: var(--font-mono);
@@ -1625,7 +1628,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
      from growing the row. */
   line-height: 0;
   position: relative;
-  top: 0.12em;
+  top: var(--space-xs);
 }
 
 @media (max-width: 40em) {
@@ -1682,19 +1685,23 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   margin: 0;
 }
 .ds-descriptions__item {
-  display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  gap: var(--space-md);
+  /* The value drops below its term when less than a label column is left for it. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-md);
   align-items: baseline;
   padding: var(--space-sm) 0;
   border-top: var(--border-hairline) solid var(--color-border);
 }
 .ds-descriptions__term {
+  flex: 0 1 var(--part-key-column);
   font-family: var(--font-mono);
   font-size: var(--type-data-size);
   color: var(--color-label);
 }
 .ds-descriptions__desc {
+  flex: 1 1 var(--part-label-column);
+  min-width: 0;
   margin: 0;
   font-size: var(--type-body-size);
   color: var(--color-text);
@@ -1704,19 +1711,13 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-variant-numeric: tabular-nums;
   color: var(--color-text-heading);
 }
-@container (max-width: 40rem) {
+@container (max-width: 40em) {
   .ds-descriptions__list {
     grid-template-columns: minmax(0, 1fr);
   }
   /* Beats the inline span, which would open an implicit second column. */
   .ds-descriptions__item {
     grid-column: 1 / -1 !important;
-  }
-}
-@container (max-width: 20rem) {
-  .ds-descriptions__item {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2xs);
   }
 }
 
@@ -1743,7 +1744,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   /* A stack taller than the window scrolls. The box is wider than its toasts by the shadow's room,
      which the scroll box would cut otherwise; that room lets presses through to the page. */
   box-sizing: border-box;
-  width: min(24rem + 2 * var(--space-md), 100vw);
+  width: min(var(--part-panel) + 2 * var(--space-md), 100vw);
   max-block-size: 100dvh;
   overflow: hidden auto;
   padding: var(--space-lg) var(--space-md);
@@ -1800,8 +1801,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   border-radius: var(--radius);
   box-shadow: var(--shadow-float);
   font-family: var(--font-body);
-  font-size: 0.9375rem;
-  line-height: 1.45;
+  font-size: var(--type-ui-size);
+  line-height: var(--type-small-line-height);
 }
 /* An error toast takes the status colour on a 2px edge. */
 .ds-toast--err {
@@ -1814,15 +1815,15 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  block-size: 1.45em; /* the first text line */
+  block-size: 1lh; /* the first text line */
 }
 /* One word column for every kind, so the message starts at the same x. A long kindLabel wraps
    inside the column instead of squeezing the message. */
 .ds-toast__word {
   flex: none;
   margin-inline-end: auto; /* at the start, also when the message wraps below it */
-  min-inline-size: 7ch;
-  max-inline-size: 12ch;
+  min-inline-size: var(--space-3xl);
+  max-inline-size: var(--part-word-column);
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: var(--type-label-size);
@@ -1830,8 +1831,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 /* In a narrow box the action and the close button go to a line of their own. */
 .ds-toast__body {
-  flex: 1 1 8rem;
-  min-width: 8ch;
+  flex: 1 1 var(--part-label-column);
+  min-width: var(--space-3xl);
   overflow-wrap: anywhere;
 }
 .ds-toast__action {
@@ -1848,7 +1849,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   color: var(--color-link);
   font: inherit;
   text-decoration: underline var(--border-focus);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--part-underline-offset);
   cursor: pointer;
 }
 .ds-toast__action:hover,
@@ -1887,12 +1888,13 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
    selection ground, so it differs from the raised keys by shape in every mode. */
 .ds-segmented {
   display: inline-flex;
+  flex-wrap: wrap; /* an option that does not fit goes to the next line */
 }
 .ds-segmented__option {
   font: inherit;
   font-family: var(--font-body);
   font-size: var(--type-ui-size);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
   min-height: var(--control-h);
   padding: 0 var(--space-md);
   box-sizing: border-box;
@@ -1901,7 +1903,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   border-bottom-width: var(--border-bevel-edge);
   border-color: var(--ds-bevel-raised);
   border-radius: 0;
-  color: var(--color-text);
+  color: var(--color-bevel-face-foreground);
   cursor: pointer;
   transition:
     color var(--transition-fast),
@@ -1942,7 +1944,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-steps__step {
   /* The title's first line box: the glyph and the index centre in it, and the trunk gaps
      measure from it. */
-  --ds-step-line: calc(var(--type-body-size) * 1.45);
+  --ds-step-line: calc(var(--type-body-size) * var(--type-small-line-height));
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);
   align-items: start;
@@ -1959,7 +1961,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   content: "";
   position: absolute;
   /* the glyph column's centre line */
-  inset-inline-start: calc(var(--space-md) + 0.5em - var(--border-hairline) / 2);
+  inset-inline-start: calc(var(--space-md) + (1em - var(--border-hairline)) / 2);
   width: var(--border-hairline);
   background: var(--color-border-strong);
 }
@@ -2014,7 +2016,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 .ds-steps__body {
   font-size: var(--type-body-size);
-  line-height: 1.45;
+  line-height: var(--type-small-line-height);
 }
 .ds-steps__title {
   color: var(--color-text-muted);
@@ -2064,7 +2066,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-family: var(--font-body);
   font-size: var(--type-ui-size);
   color: var(--color-text-muted);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
 }
 .ds-empty__action {
   margin-top: 0;
@@ -2072,7 +2074,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 
 /* ══ Result ══════════════════════════════════════════════════════════════ */
 .ds-result {
-  max-width: 52ch;
+  max-width: var(--layout-measure);
   padding: var(--space-xl) 0;
 }
 .ds-result__label {
@@ -2092,7 +2094,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-family: var(--font-heading);
   font-size: var(--type-h1-size);
   font-weight: 500;
-  line-height: 1.1;
+  line-height: var(--type-h1-line-height);
   margin: 0 0 var(--space-sm);
   color: var(--color-text-heading);
 }
@@ -2142,7 +2144,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   align-items: center;
   justify-content: center;
   gap: var(--space-xs);
-  min-height: calc(var(--cell-h) * 1.8);
+  min-height: calc(var(--cell-h) + var(--space-xl));
   padding: var(--space-md) var(--space-sm);
   text-decoration: none;
   color: var(--color-text);
@@ -2159,8 +2161,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 1.5em;
-  block-size: 1.5em;
+  inline-size: var(--part-icon);
+  block-size: var(--part-icon);
   font-size: var(--type-h2-size);
   line-height: 1;
   color: var(--color-rule);
@@ -2178,7 +2180,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-variant-numeric: tabular-nums;
   font-size: var(--type-label-size);
   line-height: 1;
-  padding: 2px var(--space-2xs);
+  padding: var(--space-2xs);
   border-radius: var(--radius);
   background: var(--color-destructive);
   color: var(--color-destructive-foreground);
@@ -2255,7 +2257,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   margin-bottom: var(--space-sm);
 }
 .ds-legend__grid {
-  /* `columns` is a maximum: each column keeps at least 8rem, so a narrow
+  /* `columns` is a maximum: each column keeps at least a label column, so a narrow
      screen drops to fewer columns instead of crushing the readings. */
   --ds-legend-gap: var(--space-md);
   display: grid;
@@ -2264,7 +2266,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
     auto-fill,
     minmax(
       max(
-        min(8rem, 100%),
+        min(var(--part-label-column), 100%),
         calc((100% - (var(--ds-legend-cols, 3) - 1) * var(--ds-legend-gap)) / var(--ds-legend-cols, 3))
       ),
       1fr
@@ -2283,8 +2285,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 .ds-legend__swatch {
   flex: none;
-  width: 0.75rem;
-  height: 0.75rem;
+  width: calc(var(--space-sm) + var(--space-xs));
+  height: calc(var(--space-sm) + var(--space-xs));
   align-self: center;
   border-radius: var(--radius);
   border: var(--border-hairline) solid var(--color-border-strong);
@@ -2307,7 +2309,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-check {
   display: flex;
   flex-direction: column;
-  font: 400 var(--type-ui-size) / 1.4 var(--font-body);
+  font: 400 var(--type-ui-size) / var(--type-ui-line-height) var(--font-body);
 }
 .ds-check__row {
   display: inline-flex;
@@ -2321,8 +2323,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   appearance: none;
   position: relative;
   flex: none;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: var(--part-check);
+  height: var(--part-check);
   margin: 0;
   box-sizing: border-box;
   background: var(--color-surface-raised);
@@ -2350,7 +2352,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   border-color: var(--color-border);
 }
 .ds-check__input[type="radio"]::before {
-  inset: 3px;
+  inset: var(--border-marker);
   clip-path: none;
 }
 .ds-check__input:checked::before {
@@ -2358,7 +2360,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 /* Browsers match :indeterminate on every radio of a group with none checked. */
 .ds-check__input[type="checkbox"]:indeterminate::before {
-  inset: 50% 3px auto;
+  inset: 50% var(--border-marker) auto;
   height: var(--border-rule);
   margin-top: calc(var(--border-rule) / -2);
   clip-path: none;
@@ -2377,8 +2379,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 .ds-check__help {
   color: var(--color-text-muted);
-  padding-inline-start: calc(1.125rem + var(--space-sm));
-  line-height: 1.4;
+  padding-inline-start: calc(var(--part-check) + var(--space-sm));
+  line-height: var(--type-ui-line-height);
 }
 .ds-check__help--error {
   color: var(--color-status-err);
@@ -2420,13 +2422,17 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 /* The switch: a pressable key over a real, focusable checkbox. The track is
    recessed, the thumb is a raised key. On is the thumb at the end and an ink
    track, so the state survives grayscale. */
+.ds-switch,
+.ds-switch__help {
+  --ds-switch-w: calc(2 * var(--part-switch) - var(--space-xs));
+}
 .ds-switch {
   position: relative;
 }
 .ds-switch__input {
   position: absolute;
-  width: 2.75rem;
-  height: 1.5rem;
+  width: var(--ds-switch-w);
+  height: var(--part-switch);
   margin: 0;
   opacity: 0;
   cursor: inherit;
@@ -2434,8 +2440,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-switch__track {
   flex: none;
   position: relative;
-  width: 2.75rem;
-  height: 1.5rem;
+  width: var(--ds-switch-w);
+  height: var(--part-switch);
   box-sizing: border-box;
   border: var(--border-bevel) solid;
   border-color: var(--ds-edge-field);
@@ -2448,8 +2454,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   position: absolute;
   top: var(--space-2xs);
   inset-inline-start: var(--space-2xs);
-  width: 1rem;
-  height: 1rem;
+  width: var(--space-md);
+  height: var(--space-md);
   box-sizing: border-box;
   border: var(--border-hairline) solid;
   border-color: var(--ds-bevel-raised);
@@ -2466,10 +2472,10 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   background: var(--color-rule);
 }
 .ds-switch__input:checked + .ds-switch__track::before {
-  transform: translateX(1.25rem);
+  transform: translateX(calc(var(--ds-switch-w) - var(--part-switch)));
 }
 .ds-switch__input:checked:dir(rtl) + .ds-switch__track::before {
-  transform: translateX(-1.25rem);
+  transform: translateX(calc(var(--part-switch) - var(--ds-switch-w)));
 }
 .ds-switch__input:active + .ds-switch__track::before {
   border-color: var(--ds-bevel-pressed);
@@ -2487,7 +2493,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   border: var(--border-hairline) solid var(--color-border);
 }
 .ds-switch__help {
-  padding-inline-start: calc(2.75rem + var(--space-sm));
+  padding-inline-start: calc(var(--ds-switch-w) + var(--space-sm));
 }
 
 /* ── Select · Slider ────────────────────────────────────── */
@@ -2506,9 +2512,9 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   position: absolute;
   inset-inline-end: var(--space-sm);
   top: 50%;
-  width: 0.4rem;
-  height: 0.4rem;
-  margin-top: -0.35rem;
+  width: var(--space-sm);
+  height: var(--space-sm);
+  margin-top: calc(-1 * (var(--space-xs) + var(--border-rule)));
   border-right: var(--border-rule) solid var(--color-text-muted);
   border-bottom: var(--border-rule) solid var(--color-text-muted);
   transform: rotate(45deg);
@@ -2538,12 +2544,12 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   background: transparent;
   cursor: pointer;
   --ds-fill: 50%;
-  --ds-thumb-w: 1.25rem;
-  --ds-thumb-h: 1.75rem;
+  --ds-thumb-w: calc(var(--space-lg) - var(--space-xs));
+  --ds-thumb-h: calc(var(--space-lg) + var(--space-xs));
   --ds-fill-color: var(--color-rule);
 }
 .ds-slider__input::-webkit-slider-runnable-track {
-  height: 0.5rem;
+  height: var(--space-sm);
   box-sizing: border-box;
   border: var(--border-bevel) solid;
   border-color: var(--ds-edge-field);
@@ -2558,7 +2564,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
     0 0;
 }
 .ds-slider__input::-moz-range-track {
-  height: 0.5rem;
+  height: var(--space-sm);
   box-sizing: border-box;
   border: var(--border-bevel) solid;
   border-color: var(--ds-edge-field);
@@ -2566,14 +2572,14 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   background: var(--color-surface-raised);
 }
 .ds-slider__input::-moz-range-progress {
-  height: 0.5rem;
+  height: var(--space-sm);
   background: var(--ds-fill-color);
 }
 .ds-slider__input::-webkit-slider-thumb {
   appearance: none;
   width: var(--ds-thumb-w);
   height: var(--ds-thumb-h);
-  margin-top: calc((0.5rem - var(--ds-thumb-h)) / 2);
+  margin-top: calc((var(--space-sm) - var(--ds-thumb-h)) / 2);
   box-sizing: border-box;
   border: var(--border-bevel) solid;
   border-color: var(--ds-bevel-raised);
@@ -2655,7 +2661,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-family: var(--font-display);
   font-size: var(--type-h3-size);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: var(--type-label-line-height);
   color: var(--color-text-heading);
 }
 .ds-card__meta {
@@ -2663,12 +2669,12 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-family: var(--font-mono);
   font-size: var(--type-label-size);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: var(--type-label-line-height);
   color: var(--color-label);
 }
 .ds-card__body {
   color: var(--color-text);
-  line-height: 1.55;
+  line-height: var(--type-body-line-height);
 }
 .ds-card__foot {
   display: flex;
@@ -2723,7 +2729,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   box-sizing: border-box;
   cursor: pointer;
   list-style: none;
-  font: 600 var(--type-ui-size) / 1.4 var(--font-body);
+  font: 600 var(--type-ui-size) / var(--type-ui-line-height) var(--font-body);
   color: var(--color-text-heading);
 }
 .ds-accordion__summary::-webkit-details-marker {
@@ -2737,15 +2743,15 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   display: grid;
   place-content: center;
   box-sizing: border-box;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
+  inline-size: calc(var(--space-lg) + var(--space-xs));
+  block-size: calc(var(--space-lg) + var(--space-xs));
   background: var(--color-bevel-face);
   border: var(--border-bevel) solid;
   border-color: var(--ds-bevel-raised);
   border-bottom-width: var(--border-bevel-edge);
   border-radius: var(--radius);
-  font: 500 1.125rem / 1 var(--font-mono);
-  color: var(--color-text);
+  font: 500 var(--type-body-size) / 1 var(--font-mono);
+  color: var(--color-bevel-face-foreground);
 }
 .ds-accordion__item[open] > .ds-accordion__summary::after {
   content: "\2212";
@@ -2773,7 +2779,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-accordion__panel {
   padding: 0 0 var(--space-md);
   color: var(--color-text);
-  line-height: 1.55;
+  line-height: var(--type-body-line-height);
 }
 
 /* ── Tooltip ────────────────────────────────────────────── */
@@ -2791,7 +2797,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   z-index: var(--z-toast);
   box-sizing: border-box;
   width: max-content;
-  max-width: min(18rem, calc(100vw - 2 * var(--space-md)));
+  max-width: min(var(--layout-margin-width), 100vw - 2 * var(--space-md));
   margin: 0;
   overflow: visible;
   overflow-wrap: anywhere;
@@ -2804,7 +2810,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-family: var(--font-body);
   font-size: var(--type-small-size);
   font-weight: 400;
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
   text-align: start;
   white-space: normal;
 }
@@ -2872,7 +2878,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   position: relative;
   display: block;
   box-sizing: border-box;
-  height: 0.75rem;
+  height: calc(var(--space-sm) + var(--space-xs));
   overflow: hidden;
   background: var(--color-bg-subtle);
   border: var(--border-hairline) solid var(--color-border);
@@ -2905,8 +2911,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   top: var(--ds-pop-y, 0);
   left: var(--ds-pop-x, 0);
   margin: 0;
-  min-width: 12rem;
-  max-width: min(24rem, calc(100vw - 2 * var(--space-sm)));
+  min-width: var(--part-panel-min);
+  max-width: min(var(--part-panel), 100vw - 2 * var(--space-sm));
   max-height: min(var(--ds-pop-max-h, 100dvh), calc(100dvh - 2 * var(--space-sm)));
   overflow: auto;
   padding: var(--space-sm);
@@ -2934,7 +2940,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font: inherit;
   font-family: var(--font-body);
   font-size: var(--type-ui-size);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
   text-align: start;
   text-decoration: none;
   cursor: pointer;
@@ -3012,7 +3018,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
     bottom: 0;
     width: 100%;
     max-width: none;
-    max-height: 70dvh;
+    max-height: var(--part-sheet);
     box-sizing: border-box;
     border-radius: var(--radius) var(--radius) 0 0;
     padding-bottom: max(var(--space-sm), env(safe-area-inset-bottom));
@@ -3070,7 +3076,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   top: 0;
   bottom: 0;
   height: 100dvh;
-  width: min(22rem, 100vw);
+  width: min(var(--part-panel), 100vw);
 }
 .ds-drawer--start {
   left: 0;
@@ -3086,7 +3092,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   bottom: 0;
   top: auto;
   width: 100%;
-  max-height: 85dvh;
+  max-height: var(--part-sheet);
 }
 /* The sheet is as tall as its content up to 85dvh; the panel takes that cap,
    so only the body scrolls and the head with its close button stays. */
@@ -3158,7 +3164,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   padding: var(--ds-ring-room);
   margin: calc(-1 * var(--ds-ring-room));
   color: var(--color-text);
-  line-height: 1.55;
+  line-height: var(--type-body-line-height);
 }
 @media (max-height: 40em) {
   /* breakpoints.sm: as in Modal, a short window scrolls the whole panel. */
@@ -3223,7 +3229,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   padding: var(--space-xs) 0;
   color: var(--color-text);
   font-size: var(--type-ui-size);
-  line-height: 1.4;
+  line-height: var(--type-ui-line-height);
 }
 /* The current page keeps the underline of a link, thicker and in the rule colour. */
 .ds-navbar__link[aria-current="page"] {
@@ -3255,14 +3261,14 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   border: var(--border-bevel) solid;
   border-color: var(--ds-bevel-raised);
   border-radius: var(--radius);
-  color: var(--color-text);
+  color: var(--color-bevel-face-foreground);
   font-size: var(--type-ui-size);
   cursor: pointer;
   list-style: none;
 }
 .ds-navbar__menu[open] .ds-navbar__toggle {
   border-color: var(--ds-bevel-pressed);
-  transform: translateY(1px);
+  transform: translateY(var(--part-press));
 }
 .ds-navbar__toggle::-webkit-details-marker {
   display: none;
@@ -3285,6 +3291,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   .ds-navbar__brand {
     order: 1;
     margin-inline-end: auto;
+    flex-shrink: 1; /* a name in text breaks before the menu key leaves the page */
   }
   .ds-navbar__actions {
     order: 3;
@@ -3334,7 +3341,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-grid {
   display: grid;
   gap: var(--ds-grid-gap, var(--space-md));
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--ds-grid-min, 15rem), 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--ds-grid-min, 2 * var(--part-label-column)), 100%), 1fr));
 }
 ul.ds-grid,
 ol.ds-grid,
@@ -3369,7 +3376,7 @@ ol.ds-stack {
   background-color: var(--color-surface);
   background-image: radial-gradient(
     var(--color-halftone-dot) var(--halftone-dot-radius),
-    transparent calc(var(--halftone-dot-radius) + 0.3px)
+    transparent calc(var(--halftone-dot-radius) + var(--halftone-dot-radius) / 4)
   );
   background-size: var(--halftone-pitch) var(--halftone-pitch);
   border: var(--border-hairline) solid var(--color-rule);
@@ -3394,16 +3401,16 @@ ol.ds-stack {
 }
 .ds-barchart__row {
   display: grid;
-  grid-template-columns: minmax(4rem, 8rem) minmax(0, 1fr) 4rem;
+  grid-template-columns: minmax(var(--space-3xl), var(--part-label-column)) minmax(0, 1fr) var(--space-3xl);
   gap: var(--space-md);
   align-items: center;
   font-family: var(--font-mono);
   font-size: var(--type-data-size);
-  line-height: 1.3;
+  line-height: var(--type-label-line-height);
   color: var(--color-chart-ink);
 }
 .ds-barchart__track {
-  block-size: 30px;
+  block-size: var(--space-xl);
 }
 .ds-barchart__fill {
   block-size: 100%;
@@ -3442,7 +3449,7 @@ ol.ds-stack {
   text-decoration-thickness: var(--border-focus);
   /* The thick underline is the contrast mark: ink skipping breaks it at descenders. */
   text-decoration-skip-ink: none;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--part-underline-offset);
   transition: text-decoration-color var(--transition-fast);
 }
 .ds-link:hover,
@@ -3452,8 +3459,8 @@ ol.ds-stack {
 .ds-link__icon {
   inline-size: 1em;
   block-size: 1em;
-  margin-inline-start: 0.2em;
-  vertical-align: -0.125em;
+  margin-inline-start: var(--space-xs);
+  vertical-align: calc((1em - var(--part-icon)) / 2);
 }
 
 .ds-quote {
@@ -3467,18 +3474,18 @@ ol.ds-stack {
   content: "\201C" / "";
   position: absolute;
   inset-inline-start: 0;
-  top: -0.15em;
-  font: 500 3rem/1 var(--font-display);
+  top: calc(-1 * var(--space-sm));
+  font: 500 var(--type-display-size) / 1 var(--font-display);
   color: var(--color-label);
 }
 .ds-quote p {
   margin: 0;
-  font: italic 400 1.1875rem/1.55 var(--font-body);
+  font: italic 400 var(--type-h3-size) / var(--type-body-line-height) var(--font-body);
   color: var(--color-text-heading);
 }
 .ds-quote__cite {
   margin-block-start: var(--space-sm);
-  font: 400 0.875rem/1.4 var(--font-mono);
+  font: var(--type-data);
   color: var(--color-text-muted);
 }
 
@@ -3489,7 +3496,7 @@ ol.ds-stack {
   gap: var(--space-sm) var(--space-lg);
   padding: var(--space-md) 0;
   border-top: var(--border-rule) solid var(--color-rule);
-  font: 400 0.8125rem/1.4 var(--font-mono);
+  font: 400 var(--type-label-size) / var(--type-label-line-height) var(--font-mono);
   color: var(--color-text-muted);
 }
 .ds-footer__start {
@@ -3498,7 +3505,7 @@ ol.ds-stack {
   gap: var(--space-sm);
 }
 .ds-footer .ds-mark {
-  font-size: 0.875rem;
+  font-size: var(--type-small-size);
 }
 .ds-footer a {
   color: var(--color-link);
@@ -3506,10 +3513,10 @@ ol.ds-stack {
 
 .ds-sr-only {
   position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
+  inline-size: var(--border-hairline);
+  block-size: var(--border-hairline);
   padding: 0;
-  margin: -1px;
+  margin: calc(-1 * var(--border-hairline));
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -3518,7 +3525,7 @@ ol.ds-stack {
 .ds-skip {
   position: absolute;
   inset-inline-start: var(--space-md);
-  top: -100px;
+  top: calc(-2 * var(--space-3xl));
   z-index: var(--z-skip);
 }
 .ds-skip:focus,
@@ -3527,7 +3534,7 @@ ol.ds-stack {
 }
 .ds-skip-demo {
   position: relative;
-  min-block-size: 3.5rem;
+  min-block-size: var(--space-3xl);
 }
 
 .ds-figure {
@@ -3553,16 +3560,16 @@ ol.ds-stack {
   block-size: auto;
 }
 .ds-figure__caption {
-  font: 400 0.875rem/1.45 var(--font-body);
+  font: var(--type-small);
   color: var(--color-text-muted);
 }
 .ds-figure__caption b {
-  font: 500 0.8125rem/1.3 var(--font-mono);
+  font: var(--type-label);
   color: var(--color-label);
   margin-inline-end: var(--space-xs);
 }
 .ds-sidenote {
-  font: 400 0.875rem/1.45 var(--font-body);
+  font: var(--type-small);
   color: var(--color-text-muted);
 }
 @media (min-width: 53.75em) {
@@ -3587,7 +3594,7 @@ ol.ds-stack {
   min-inline-size: 0;
 }
 .ds-reading__margin {
-  font: 400 0.875rem/1.45 var(--font-body);
+  font: var(--type-small);
   color: var(--color-text-muted);
 }
 .ds-sidenote {
@@ -3606,7 +3613,7 @@ ol.ds-stack {
 }
 .ds-sidenote__ref {
   font-style: italic;
-  font-size: 0.75em;
+  font-size: var(--type-label-size);
   line-height: 0;
   color: var(--color-label);
 }
@@ -3650,19 +3657,19 @@ ol.ds-stack {
   }
 }
 .ds-hl {
-  box-shadow: inset 0 -0.45em 0 var(--color-highlight);
+  box-shadow: inset 0 calc(-1 * var(--part-highlight)) 0 var(--color-highlight);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
 .ds-hl:hover,
 .ds-hl:focus-visible,
 .ds-hl.is-active {
-  box-shadow: inset 0 -0.45em 0 var(--color-highlight-strong);
+  box-shadow: inset 0 calc(-1 * var(--part-highlight)) 0 var(--color-highlight-strong);
 }
 /* The other parts dim; their words stay at full ink, since they are still read. */
 .ds-figure.has-ref [data-part]:not(.is-ref):not(text),
 .ds-figure.has-ref [data-part]:not(.is-ref) > :not(text, g) {
-  opacity: 0.28;
+  opacity: var(--part-dim);
 }
 .ds-section-head {
   display: flex;
@@ -3678,13 +3685,13 @@ ol.ds-stack {
   font-weight: 500;
 }
 .ds-section-head__n {
-  font: 500 0.8125rem/1.3 var(--font-mono);
+  font: var(--type-label);
   font-variant-numeric: tabular-nums;
   color: var(--color-label);
 }
 .ds-section-head__title {
   font-variant-caps: all-small-caps;
-  letter-spacing: 0.16em;
+  letter-spacing: var(--part-tracking-caps);
 }
 .ds-rows {
   list-style: none;
@@ -3717,18 +3724,18 @@ a.ds-row__link:focus-visible {
   gap: var(--space-xs);
 }
 .ds-row__blurb {
-  font-size: 0.875rem;
+  font-size: var(--type-small-size);
   color: var(--color-text-muted);
 }
 .ds-row__meta,
 .ds-row__date {
-  font: 400 0.8125rem/1.3 var(--font-mono);
+  font: 400 var(--type-label-size) / var(--type-label-line-height) var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--color-label);
   text-align: end;
 }
 .ds-ledger .ds-row__link {
-  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  grid-template-columns: var(--part-label-column) minmax(0, 1fr) auto;
 }
 .ds-ledger .ds-row__date {
   grid-column: 1;
@@ -3763,8 +3770,8 @@ a.ds-row__link:focus-visible {
 
 /* Field inputs share .ds-field__input (the recessed bevel); only the shapes differ. */
 .ds-input--textarea {
-  min-block-size: 6rem;
-  line-height: 1.5;
+  min-block-size: calc(2 * var(--space-2xl));
+  line-height: var(--type-body-line-height);
   resize: vertical;
 }
 .ds-input--search {
@@ -3781,7 +3788,7 @@ a.ds-row__link:focus-visible {
   margin-inline-end: var(--space-sm);
   padding: var(--space-xs) var(--space-md);
   font: inherit;
-  color: var(--color-text);
+  color: var(--color-bevel-face-foreground);
   background: var(--color-bevel-face);
   border: var(--border-bevel) solid;
   border-color: var(--ds-bevel-raised);
@@ -3817,11 +3824,11 @@ a.ds-row__link:focus-visible {
 .ds-navbar__id {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  line-height: var(--type-h2-line-height);
 }
 .ds-navbar__name {
-  font: 500 var(--type-ui-size) / 1.2 var(--font-display);
-  letter-spacing: 0.14em;
+  font: 500 var(--type-ui-size) / var(--type-h2-line-height) var(--font-display);
+  letter-spacing: var(--part-tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-heading);
 }
@@ -3870,7 +3877,7 @@ a.ds-row__link:focus-visible {
   color: var(--color-label);
 }
 .ds-navbar__collabel {
-  font: 500 var(--type-ui-size) / 1.2 var(--font-display);
+  font: 500 var(--type-ui-size) / var(--type-h2-line-height) var(--font-display);
 }
 .ds-navbar__col:hover {
   color: var(--color-text-heading);
@@ -3943,7 +3950,7 @@ html:has(.ds-index:modal) {
 }
 .ds-index__row {
   display: grid;
-  grid-template-columns: 3rem 1fr auto;
+  grid-template-columns: var(--space-2xl) 1fr auto;
   align-items: baseline;
   gap: var(--space-md);
   /* Every row pads the same inline, so the current marker and the focus ring sit in the padding
@@ -3963,7 +3970,6 @@ html:has(.ds-index:modal) {
 }
 .ds-index__title {
   font: var(--type-statement);
-  font-size: min(var(--type-statement-size), 8vw);
   color: var(--color-text-heading);
 }
 .ds-index__row:hover .ds-index__title,
@@ -3987,7 +3993,7 @@ html:has(.ds-index:modal) {
 }
 .ds-index-btn {
   gap: var(--space-sm);
-  font: 500 var(--type-ui-size) / 1.2 var(--font-display);
+  font: 500 var(--type-ui-size) / var(--type-h2-line-height) var(--font-display);
 }
 
 /* Rail: the margin table of contents with reading progress. */
@@ -4016,7 +4022,7 @@ html:has(.ds-index:modal) {
 .ds-rail__track {
   position: relative;
   flex: none;
-  width: 3px;
+  width: var(--border-marker);
   margin-inline-start: var(--space-sm);
   background: var(--color-hairline);
 }
@@ -4049,7 +4055,7 @@ html:has(.ds-index:modal) {
   color: var(--color-label);
 }
 .ds-rail__label {
-  font: 500 var(--type-ui-size) / 1.3 var(--font-display);
+  font: 500 var(--type-ui-size) / var(--type-label-line-height) var(--font-display);
   opacity: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4124,7 +4130,7 @@ html:has(.ds-index:modal) {
     opacity: 1;
   }
   .ds-rail__list {
-    max-height: 50dvh;
+    max-height: var(--part-sheet);
     padding: var(--space-sm) var(--layout-padding-mobile);
     border-top: var(--border-rule) solid var(--color-rule);
   }
@@ -4160,7 +4166,7 @@ html:has(.ds-index:modal) {
   .ds-rail__line {
     position: absolute;
     inset: 0 0 auto;
-    height: 2px;
+    height: var(--border-rule);
     background: var(--color-label);
     transform: scaleX(var(--p));
     transform-origin: left;
