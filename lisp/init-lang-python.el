@@ -48,6 +48,18 @@
   (python-check-command "ruff check --output-format=concise")
   (python-flymake-command '("ruff" "check" "--quiet" "--output-format=concise"
                             "--stdin-filename=stdin" "-"))
+  ;; ruff names the file given by --stdin-filename in each line, not "stdin".
+  (python-flymake-command-output-pattern
+   (list "^\\(?:.*?\\):\\(?1:[0-9]+\\):\\(?:\\(?2:[0-9]+\\):?\\)? \\(?3:.*\\)$"
+         1 2 nil 3))
+  ;; ruff reads `lint.per-file-ignores' by the --stdin-filename name, so
+  ;; give it the visited file's name.
+  :hook (python-base-mode
+         . (lambda ()
+             (when buffer-file-name
+               (setq-local python-flymake-command
+                           (list "ruff" "check" "--quiet" "--output-format=concise"
+                                 (concat "--stdin-filename=" buffer-file-name) "-")))))
   :config
   ;; Since Org 9.7 a non-`auto' value overrides both
   ;; `org-babel-python-command-session' (whose `auto' would inherit the

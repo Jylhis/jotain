@@ -479,6 +479,31 @@ Binds `root' to the project directory."
             (should-not sent)
             (should (= (length (repo-review--drafts)) 1))))))))
 
+(ert-deftest repo-review-submit-review-gitlab-stages-summary-once ()
+  (repo-review-test--with-pr
+    (repo-review-pullreq)
+    (repo-review--add-draft buffer-file-name "src/a.py" 1 "note")
+    (let ((gitlab (plist-put (copy-sequence info) :forge 'gitlab))
+          (fail t))
+      (cl-letf (((symbol-function 'repo-review--pr-info-from-queue) (lambda () gitlab))
+                ((symbol-function 'repo-review--git) (lambda (&rest _) '("mb"))))
+        (repo-review-test--with-posts sent
+          (let ((repo-review-post-function
+                 (lambda (r)
+                   (when (and fail (string-suffix-p "/bulk_publish" (plist-get r :resource)))
+                     (error "Publish failed"))
+                   (push r sent))))
+            (should-error (repo-review-submit-review "Looks good" nil))
+            (should (repo-review--keyword "REVIEW_SUMMARY_STAGED"))
+            (setq fail nil sent nil)
+            (should-error (repo-review-submit-review "Other text" nil) :type 'user-error)
+            (should-not sent)
+            (repo-review-submit-review "Looks good" nil)
+            ;; Only the publish goes out: the summary and the note are staged.
+            (should (= (length sent) 1))
+            (should-not (repo-review--keyword "REVIEW_SUMMARY_STAGED"))
+            (should-not (repo-review--drafts))))))))
+
 (ert-deftest repo-review-post-comments-refuses-staged-draft ()
   (repo-review-test--with-pr
     (repo-review-pullreq)
