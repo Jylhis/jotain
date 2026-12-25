@@ -1,0 +1,1599 @@
+.\" Assisted-by: Claude Code:claude-sonnet-5-5
+.\" Assisted-by: Claude Code:claude-opus-5-5
+.Dd December 25, 2026
+.Dt DESIGN 7
+.Os
+.Sh NAME
+.Nm design
+.Nd the Jylhis design system: tokens, rules and the targets made from them
+.Sh DESCRIPTION
+.Pa projects/libs/design
+is the one design system for all of j10s: sites, tools, terminals, editor and desktop.
+It has one theme,
+.Sy Jylhis ,
+with two modes:
+.Sy Paper
+(light, ink on warm paper) and
+.Sy Amber
+(dark, amber on black, paper-white text).
+The mode ids are
+.Ql light
+and
+.Ql dark
+in every file, attribute and tool.
+Paper and Amber are display names only.
+Every surface ships both modes.
+Desktop, terminal and editor themes have one file per mode.
+Print is always Paper.
+.Pp
+.No On the web, a page follows Ql prefers-color-scheme
+.No until Ql data-mode="light|dark"
+.No on Ql <html>
+fixes the mode.
+A toggle writes that attribute.
+On another element, the attribute sets the mode for that subtree.
+A scope takes its own ink and ground
+.Po Ql color
+and
+.Ql background-color
+in
+.Ql :where([data-mode]) ,
+so any rule overrides them
+.Pc ,
+.No its own Ql --focus-ring
+.No and its own Ql caret-color .
+.No The scope rule is in the cascade layer Ql ds.base ,
+.No which Pa tokens.css
+declares first, so it is the lowest layer.
+Unlayered rules and utility classes in a later layer override it.
+Import the design sheets before a framework that declares its own layers, such as Tailwind.
+.No Each mode sets Ql color-scheme
+for native controls and scrollbars.
+.Pp
+The look is warm paper with one signal.
+Paper has a warm paper ground and near-black ink.
+Amber has a black ground, an amber frame (labels and rules) and paper-white text.
+The
+.Sy primary
+signal marks the single most important thing on a page: SBB red in Paper, an amber fill in Amber.
+In Amber the signal is a fill and amber lines are frame.
+Headlines are Jost, text is Fira Sans, data is IBM Plex Mono and reading pages are Newsreader.
+All four are self-hosted.
+Corners are 2px.
+A control that you press has a hybrid bevel.
+A page has at most one halftone area.
+Links are blue in both modes.
+Density can be compact, default or comfortable.
+This page is the contract.
+The Design System artifact shows it as specimens
+.Pq see Sx Changing a token .
+The reasoning behind the rules is in
+.Xr design-philosophy 7 .
+The translation to the desktop is in
+.Xr design-desktop 7 .
+.Ss Values
+Five values decide a conflict.
+They rank in this order, and
+.Xr design-philosophy 7
+ranks its principles the same way: honesty and accessibility first, then one source.
+.Bl -enum -compact
+.It
+Honesty and measured accessibility.
+A control looks like what it does, and a role below its contrast floor does not ship.
+.It
+One source.
+Every value lives in
+.Pa tokens/
+and nowhere else.
+.It
+Grayscale first.
+Every distinction survives desaturation.
+.It
+Both modes.
+Nothing ships in one mode only.
+.It
+Small surface.
+Add a token only when no token covers the use.
+.El
+.Ss Sources
+.No The tokens are DTCG 2025.10 files in Pa tokens/ .
+.Pa jylhis.resolver.json
+.No names one set, Pa base.tokens.json
+.No (type styles, spacing, radius, border widths, layout, texture, density, motion, z-index,
+foreground pairs), and one modifier,
+.Ql theme ,
+with four contexts:
+.Ql light , dark , light-contrast
+and
+.Ql dark-contrast .
+A contrast context lists its mode file and then a sparse override,
+.Pa light-contrast.tokens.json
+or
+.Pa dark-contrast.tokens.json .
+.Ql resolutionOrder
+reads the set first and the modifier second.
+.Pp
+Each mode file starts with the
+.Ql palette
+group, the primitives: the inks of that mode, named by hue family and OKLCH lightness, for example
+.Ql palette.warm-24 .
+A primitive names an ink and never a role.
+Every colour role, chart colour and ANSI slot is a DTCG alias of a primitive or of another role.
+.Ql scrim
+is the one exception: a translucent literal that the primitive checks skip.
+The mode files also hold the syntax, status and chart colours, the ANSI slots, the float shadow
+and the halftone ink.
+The Paper file carries the role descriptions.
+Each mode file carries the contrast claims of its own roles.
+.No Other data is under Ql $extensions["com.jylhis"] .
+.No The token files are written in the Ql JSON.stringify
+form, two-space indent and a final newline, so write
+.Ql 1
+and not
+.Ql 1.0 ;
+.Pa scripts/validate-tokens.mjs
+fails on any other form.
+.Pp
+.Pa scripts/generate.mjs
+.No reads the sources through Pa scripts/lib/tokens.mjs
+.No and writes Pa tokens.css , density.css , tokens-data.js
+and the platform files.
+It also rewrites the blocks between
+.Ql \&.\e" BEGIN GENERATED
+and
+.Ql \&.\e" END GENERATED
+markers in the manual pages: the aliases, the type, space and z
+scales, the icon list, the ANSI table and mapping, and the base16 mapping.
+Never edit between the markers; run
+.Ql just generate .
+Generated files are not committed, except the manual pages that hold generated blocks
+.Pq Pa design.7 No and Pa design-terminal.7 ,
+.Pa fonts.css ,
+.Pa platforms/charm/jylhis/palette.go ,
+the shadcn sheet, the GTK sheets and their template
+.Pa platforms/gtk/jylhis.css.in ,
+the Plymouth themes,
+.Pa platforms/quickshell/Tokens.qml
+and
+.Pa qmldir ,
+.Pa platforms/mako/config
+and
+.Pa platforms/waybar/style.css ,
+which consumers fetch from git.
+.Pa scripts/validate.mjs
+checks them against fresh output.
+.No The version is in both Pa package.json No and Pa project.nix ;
+.Pa scripts/validate.mjs
+fails when they differ.
+.Pp
+The stable public surface is the CSS variables, the data attributes
+.Pq Ql data-mode , data-contrast , data-density ,
+.No the Ql data-autofocus
+marker that
+.Ql Popover
+reads, the
+.Ql .ds-*
+classes, the
+.Ql Jylhis.*
+.No global (the runtime Ql mode , contrast
+and
+.Ql density ,
+and every export of
+.Pa components/*
+.No that Pa scripts/make-bundle.mjs
+copies onto it), the package exports in
+.Pa package.json
+and the Nix interface in
+.Pa nix/exports.nix .
+A removal or rename there is a breaking change.
+.Ss Aliases and ownership
+.No A token value can be a DTCG alias, for example Ql {color.text} .
+The resolver in
+.Pa scripts/lib/resolve.mjs
+.No and in Pa nix/palette.nix
+follows chains and rejects cycles.
+.Pp
+One hex has one primitive per context.
+A role holds no hex.
+A role that is an ink aliases its primitive, and a role that means the same colour as another role
+aliases that role.
+Two primitives in use in one context never hold one hex, and two that sit closer than OKLab 0.04 are
+a defect.
+The steps of a ramp (the grounds and the body inks) are the exception: they need 0.012 and a
+lightness step of at least 0.01.
+A primitive names its ramp in
+.Ql $extensions["com.jylhis"].ramp .
+This rule keeps the roles linked: a change to the primitive moves every alias.
+.Pp
+Roles that alias another role in one mode or both.
+The target is a role, or a primitive when it is a palette name:
+.\" BEGIN GENERATED aliases
+.Bl -column "xxxxxxxxxxxxxxxxxxxx" "xxxxxxxxxxxxxxxx" "xxxxxxxxxxxxxxx" -offset indent
+.It Sy Role Ta Sy Paper Ta Sy Amber
+.It Ql on-primary Ta Ql palette.gray-100 Ta Ql bg
+.It Ql link-underline-hover Ta Ql label Ta Ql primary-hi
+.It Ql focus-ring Ta Ql palette.warm-24 Ta Ql status-warn
+.It Ql accent Ta Ql link Ta Ql link
+.It Ql accent-hover Ta Ql text-heading Ta Ql text-heading
+.It Ql accent-subtle Ta Ql selection-bg Ta Ql selection-bg
+.It Ql cursor Ta Ql primary Ta Ql primary
+.It Ql border Ta Ql text-faint Ta Ql text-faint
+.It Ql border-strong Ta Ql text-muted Ta Ql palette.warm-60
+.It Ql bevel-face Ta Ql palette.warm-92 Ta Ql surface
+.It Ql bevel-hi Ta Ql surface-raised Ta Ql border
+.It Ql bevel-lo Ta Ql border Ta Ql palette.gray-0
+.It Ql destructive Ta Ql palette.warm-24 Ta Ql status-err
+.It Ql destructive-face Ta Ql destructive Ta Ql bevel-face
+.It Ql syn-comment Ta Ql text-muted Ta Ql text-muted
+.It Ql chart-ink Ta Ql text Ta Ql text
+.El
+.\" END GENERATED aliases
+.Pp
+An ANSI slot follows the same rule: it aliases a role or a primitive.
+.Xr design-terminal 7
+lists the slots.
+Do not copy a hex from one role to another.
+Write an alias.
+.Pa scripts/validate-tokens.mjs
+fails on a broken alias, a role that does not end at a primitive and a duplicate or near-duplicate
+primitive.
+.Ss Constraints
+Breaking 1 to 7 is a defect.
+Breaking 8 to 12 is drift to catch in review.
+.Bl -enum
+.It
+A role below its measured contrast floor does not ship: body text AAA, meta AA, both modes.
+.It
+Every distinction survives desaturation.
+No meaning rests on hue alone.
+.It
+Status and destructive signals always carry a glyph and a word.
+.It
+Every fill that carries text declares its foreground,
+.Li --color- Ns Ar role Ns Li -foreground .
+.It
+Nothing ships in one mode only.
+.It
+No value outside the tokens: no hex literal, no ad-hoc size or ratio.
+.It
+.No Interactive is Ql link ,
+.No irreversible is Ql destructive
+and the one signal is
+.Ql primary .
+No role takes another role's meaning.
+.It
+Touch targets are 40px at the default density and 44px on a coarse pointer.
+They are never below 32px.
+Adjacent pressable controls keep at least 4px between their boxes, and at least 8px on a coarse
+pointer.
+A joined group such as Segmented counts as one control.
+.It
+Elevation is tone and line first.
+Only objects that leave the flow take
+.Ql --shadow-float .
+.It
+Numeric, tabular or machine-shaped text uses the mono face.
+.It
+Corners, spacing and border widths come from their tokens.
+The reading measure is 65ch.
+.It
+Use no emoji, icon font, sprite, gradient, glass,
+.Ql backdrop-filter ,
+illustration or full-bleed hero.
+Two gradients are allowed: the halftone, and the edge of a scrolling table or code block that shows
+there is more to scroll.
+.El
+.Ss Colour roles
+The palette is a lightness skeleton with hue on top.
+Pick roles that differ in lightness.
+Both modes follow the same split.
+Paper has ochre labels and ink content, Amber has amber labels and paper-white content.
+In Paper the signal is red.
+In Amber the signal is a fill and amber lines are frame.
+.Bl -tag -width Ds
+.It Sy Grounds
+.Ql bg
+.No (page), Ql bg-subtle
+.No (code, chips), Ql surface
+.No (card or panel, with a hairline), Ql surface-raised
+(modal, dropdown, framed panel).
+These four steps are the elevation system.
+.It Sy Ink
+.Ql text-heading ,
+.Ql text
+.No (body), Ql text-muted
+(meta, captions, help, placeholders).
+.Ql text
+holds 7:1 and
+.Ql text-muted
+holds 4.5:1 on all four grounds.
+.Ql text-faint
+is decoration and disabled state only.
+It holds 3:1 on every ground.
+.Ql text
+is ink by day and paper-white by night.
+.It Sy Label
+.Ql label
+is the mono field name beside a value.
+Ochre by day, amber by night.
+.It Sy Line
+.Ql border
+is the 1px hairline, 3:1 on every ground.
+.Ql border-strong
+is a field edge or table head, one step darker, still 3:1.
+.Ql rule
+is the 2px ink line under the header, over tables and over the footer: ink by day, amber by night.
+.It Sy Primary
+.Ql primary
+(SBB red #eb0000 in Paper, amber #ffa028 in Amber) is the one signal.
+Use it for the one primary action on a page, the chevron of the mark and the
+.Ql rec
+dot.
+The chevron does not count as a second primary.
+.Ql on-primary
+(emitted as
+.Ql --color-primary-foreground )
+is the text on a primary fill and holds 4.5:1.
+.Ql primary-hi , primary-lo
+and
+.Ql primary-edge
+are the bevel faces of a primary control.
+.Ql primary
+holds 3:1 as a non-text colour.
+It is never text in Paper.
+In Amber,
+.Ql primary
+is an amber fill.
+.Ql label
+and
+.Ql rule
+are the same amber as frame, and
+.Ql text
+stays paper-white.
+.It Sy Link
+.Ql link
+is blue in both modes, with an underline of
+.Ql --border-focus
+(2px, 3px in more contrast) drawn without ink skipping.
+.Ql link-underline-hover
+turns the underline to
+.Ql label
+(ochre) in Paper and to lit amber
+.Pq Ql primary-hi
+in Amber, never to the signal.
+Links are wayfinding and do not compete with the one signal.
+Underline marks a link, and emphasis uses weight 600 or italic.
+Inserted text and abbreviations are the only other underlines.
+.It Sy Accent
+.Ql accent , accent-hover
+and
+.Ql accent-subtle
+are aliases for the desktop, editor and terminal-library targets and the shadcn sheet.
+The shadcn sheet reads them as
+.Ql --primary ,
+.Ql --primary-hover
+and
+.Ql --accent .
+.Pa tokens.css
+has no
+.Ql --color-accent*
+variables since 7.0.
+On the web, use
+.Ql link
+for interaction,
+.Ql primary
+for the signal and
+.Ql text
+for ink.
+.It Sy Selection
+.Ql selection-bg
+is the ground of selected text and rows.
+Text on it holds 7:1 in both modes.
+.Ql cursor
+follows
+.Ql primary .
+.It Sy Consequence
+.Ql destructive
+is for irreversible actions only.
+It is not status red.
+Ink fill by day, so it never reads as the primary; red by night, where red means trouble.
+That red in Amber is deliberate: the signal is amber there, so red stays free for the consequence.
+.Ql destructive-face
+is the ground of the destructive key.
+It is the destructive ink in Paper.
+In Amber it is the plain key face and the label carries the red, so the primary stays the one
+loud fill.
+A reversible action runs at once and may offer undo, for example a
+.Ql Toast
+with an Undo action.
+Only an irreversible action asks first, in a
+.Ql Modal
+with a danger
+.Ql Button
+labelled by its verb and a Cancel beside it.
+The Modal names the object and says what is lost in one errno style sentence, for example
+.Ql E31: draft "Notes" is deleted and cannot be undone ,
+instead of asking whether the reader is sure.
+.It Sy Status
+.Ql status-err , status-warn , status-ok , status-info
+say what happened, and only that.
+Each holds 4.5:1 on
+.Ql bg ,
+.Ql bg-subtle ,
+.Ql surface
+and
+.Ql surface-raised ,
+and on its own 10% tint over
+.Ql surface
+and
+.Ql surface-raised
+(the Alert fill), in both modes.
+.Pa scripts/validate-tokens.mjs
+keeps
+.Ql primary
+and
+.Ql status-err
+apart (OKLab distance at least 0.08).
+In Amber,
+.Ql status-warn
+is a lemon yellow, apart from the amber of the frame.
+.No Glyphs: Ql ✗ error ,
+.Ql "! warning" ,
+.Ql ✓ ok ,
+.Ql i info .
+.It Sy Focus
+.Ql focus-ring
+holds 3:1 on every ground.
+It is ink in Paper and the lemon yellow of
+.Ql status-warn
+in Amber.
+The lemon ring is deliberate: it stays apart from the amber frame.
+Never remove it without a replacement.
+.It Sy Bevel
+.Ql bevel-face , bevel-hi , bevel-lo , bevel-edge
+are the four faces of the hybrid bevel.
+See
+.Sx Controls and the bevel .
+.It Sy Syntax and code
+.Ql syntax-*
+roles are for code only.
+Read
+.Li --syntax- Ns Ar role Ns Li -weight No and Ql -style
+with the colour.
+Keywords and function names are bold.
+Comments and docstrings are italic.
+Each role holds a measured floor on the code ground
+.Pq Ql bg-subtle
+in both modes: 6.5:1 for keyword, function and builtin, 5.5:1 for string and number,
+5.3:1 for type, variable, comment and docstring.
+Each also holds 4.5:1 on
+.Ql selection-bg .
+.Ql --color-syntax-tag
+colours markup tags and follows the type colour.
+.Ql code-bg , code-text , code-border
+follow
+.Ql bg-subtle , text , border ,
+so a code block sits on any ground.
+The signal colour never appears inside code.
+.It Sy Chart
+.Ql chart-1
+to
+.Ql chart-5
+are the Du Bois chart colours: crimson, blue, gold, green and tan.
+.Ql chart-1 , chart-2
+and
+.Ql chart-4
+hold 3:1 on the page.
+.Ql chart-ink
+is the text of axes and labels.
+These colours stay in charts only.
+A chart colour never appears in interface chrome.
+Every bar is labelled directly, colour is never the only cue.
+.It Sy Texture
+.Ql halftone-dot
+(a translucent ink) and
+.Ql --halftone-pitch
+and
+.Ql --halftone-dot-radius
+draw the halftone.
+See
+.Sx Halftone .
+.It Sy Reading overlays
+.Ql highlight
+and
+.Ql highlight-strong
+are translucent amber inks for the band under a phrase that points at a figure
+.Pq Ql .ds-hl ;
+the strong one marks hover, focus and the active phrase.
+.Ql hairline
+is the text ink at low opacity for the soft rule between header columns and under a
+section head.
+Only the web reads them.
+.It Sy Spectrum
+16 ANSI slots for terminals.
+Each slot aliases a role or a primitive, so a hex has one owner per context.
+Slot 11 is
+.Ql primary
+in Amber and a true dark yellow in Paper.
+.No Slot 15 Pq Ql bright-white
+.No is Ql text-heading
+and holds 7:1 on
+.Ql bg .
+.No The base16 Ql base07
+is the same ink, because consumers paint it as slot 15.
+In the contrast variants every slot that carries text holds 7:1 on both grounds.
+See the Terminal section of
+.Xr design-terminal 7 .
+.El
+.Ss Type
+.No Four families, self-hosted in Pa fonts/ No and declared in Pa fonts.css :
+.Bl -tag -width Ds
+.It Jost Pq Ql --font-display
+Headlines, page titles and pull quotes.
+Variable weight 100 to 900.
+Headings at weight 500, never bold.
+.It Fira Sans Pq Ql --font-body
+Prose, navigation, controls and sub-headings.
+Weights 400, 400 italic, 500, 600.
+.It IBM Plex Mono Pq Ql --font-mono , --font-numeric
+Labels, data, code, dates and tabular figures.
+Weights 400, 400 italic, 500, 600.
+.Ql --font-numeric
+is an alias of
+.Ql --font-mono .
+.It Newsreader Pq Ql --font-prose
+Running text and headings on a reading page
+.Pq Ql .ds-prose .
+Never controls, tables or data.
+Variable optical size 12 to 40 and weight 300 to 500, normal and italic: the range the tokens use.
+.El
+.Pp
+The rule is serif for reading and sans for interface.
+An article, an index or a home page sets
+.Ql .ds-prose
+on its text container: text and headings are Newsreader with old-style figures.
+Controls, tables, code and a resume inside it keep their own face and lining tabular figures.
+Newsreader comes from @fontsource-variable/newsreader, pinned in
+.Pa nix/webfonts.nix
+like Jost.
+.Ql --font-heading
+is an alias of
+.Ql --font-display :
+the headings
+.Ql h1
+to
+.Ql h4
+set it at weight 500.
+.No Inside Ql .ds-prose ,
+.Ql h1
+to
+.Ql h3
+are the exception: they take the
+.Ql prose-h1
+to
+.Ql prose-h3
+styles in Newsreader.
+.Pp
+All fonts are self-hosted and subset to latin.
+Fira Sans and IBM Plex Mono come from nixpkgs.
+The variable Jost comes from @fontsource-variable/jost; it covers Finnish, Swedish and German, and
+other scripts fall back.
+Jost and Newsreader also have a
+.Ql latin-ext
+slice for the four letters of U+0160-0161 and U+017D-017E.
+Each family also has a metric-matched fallback face
+.Pq Ql Jost Fallback
+that
+.Pa fonts.css
+declares with
+.Ql size-adjust
+and the ascent, descent and line-gap overrides, and every
+.Ql --font-*
+stack lists it after the web font, so a late font moves the layout less.
+The shift is smaller, not gone.
+.Pa fonts/jost-latin-500-normal.woff2
+is a static Jost 500 from nixpkgs for renderers that ignore variation axes, such as a
+build-time image renderer; it is not in the manifest and
+.Pa fonts.css
+never declares it.
+.Pa nix/webfonts.nix
+builds and writes
+.Pa fonts/manifest.json
+and the SIL Open Font License texts.
+.Ql just fonts
+rebuilds and copies them.
+.Ql checks.fonts
+fails when
+.Pa fonts/
+differs from the build.
+.Pa fonts.css
+is generated from the manifest and includes every
+.Ql @font-face
+rule.
+.Pp
+Type is a set of named styles.
+The reading page has its own heading styles,
+.Ql prose-h1
+to
+.Ql prose-h3
+in Newsreader, beside the Jost
+.Ql h1
+to
+.Ql h4 .
+Each style is a DTCG typography token and emits
+.Ql --type- Ns Ar name Ns Ql -size ,
+.Ql -line-height ,
+.Ql -weight
+and a shorthand
+.Ql --type- Ns Ar name .
+A style that sets its tracking also emits
+.Ql -letter-spacing .
+The styles that do are
+.Ql display ,
+.Ql statement
+and
+.Ql prose-h1 .
+The shorthand cannot carry it, so set it beside the shorthand.
+The styles are:
+.\" BEGIN GENERATED type-scale
+.Bl -column "xxxxxxxxx" "xxxxxxxxxxxxx" "xxxxxx" "xxxxxxxxxxxxxxxxxx" "xxxxxxxxxxx" -offset indent
+.It Sy Style Ta Sy Family Ta Sy Weight Ta Sy Size Ta Sy Line height
+.It Ql display Ta Jost Ta 500 Ta 3.625rem Ta 1.05
+.It Ql statement Ta Jost Ta 300 Ta 1.7rem to 3.2rem Ta 1.08
+.It Ql h1 Ta Jost Ta 500 Ta 2.125rem Ta 1.15
+.It Ql h2 Ta Jost Ta 500 Ta 1.5rem Ta 1.25
+.It Ql h3 Ta Jost Ta 500 Ta 1.1875rem Ta 1.3
+.It Ql h4 Ta Jost Ta 500 Ta 1.0625rem Ta 1.35
+.It Ql lead Ta Fira Sans Ta 400 Ta 1.25rem Ta 1.6
+.It Ql body Ta Fira Sans Ta 400 Ta 1.125rem Ta 1.6
+.It Ql prose Ta Newsreader Ta 400 Ta 1.125rem to 1.2rem Ta 1.6
+.It Ql lede Ta Newsreader Ta 300 Ta 1.2rem to 1.45rem Ta 1.45
+.It Ql prose-h1 Ta Newsreader Ta 300 Ta 2.125rem Ta 1.15
+.It Ql prose-h2 Ta Newsreader Ta 400 Ta 1.5rem Ta 1.25
+.It Ql prose-h3 Ta Newsreader Ta 500 Ta 1.1875rem Ta 1.3
+.It Ql ui Ta Fira Sans Ta 400 Ta 1rem Ta 1.4
+.It Ql ui-strong Ta Fira Sans Ta 600 Ta 1rem Ta 1.4
+.It Ql small Ta Fira Sans Ta 400 Ta 0.875rem Ta 1.45
+.It Ql data Ta IBM Plex Mono Ta 400 Ta 0.875rem Ta 1.3
+.It Ql label Ta IBM Plex Mono Ta 500 Ta 0.8125rem Ta 1.3
+.It Ql code Ta IBM Plex Mono Ta 400 Ta 0.875rem Ta 1.55
+.El
+.\" END GENERATED type-scale
+.Pp
+.Ql .ds-statement
+sets the statement style in capitals: one opening sentence on a page.
+.Ql .ds-lede
+sets the lede style in italic.
+.Pp
+A fluid style holds its smallest size as the token value and the rest in
+.Ql $extensions["com.jylhis"].fluid
+.Pq preferred and max .
+The web emits
+.Ql clamp() ;
+every other target reads the smallest size.
+.Pp
+The numbered
+.Ql --type-scale-0
+to
+.Ql --type-scale-9
+variables are removed in 7.0.
+Use the named style.
+.Pp
+Readable text is at least
+.Ql --type-readable-min
+(0.875rem).
+Glanceable chrome is at least
+.Ql --type-floor
+(0.8125rem).
+Floor relative sizes with
+.Ql max(0.85em, var(--type-floor)) .
+Fluid sizes keep a rem term, for example
+.Ql clamp(2rem, 1.25rem + 4vw, 3.25rem) .
+The system never sets
+.Ql html { font-size } .
+Running text is start-aligned with a ragged end and never justified.
+Text of several lines is never centred.
+.Pp
+An amount is a readout.
+It uses tabular figures, is right-aligned, and has a smaller currency mark and decimals in
+.Ql text-muted
+.Pq Ql .ds-amount .
+It takes the size, weight and line height (1.15) of the
+.Ql h1
+style.
+.Pp
+Labels are lowercase.
+Use lowercase for navigation, breadcrumbs, tags, labels and subpage titles.
+Use sentence case for headings and buttons.
+Keep the canonical case of proper nouns (NixOS, Emacs).
+A man-page label is lowercase too, with its section
+.Pq Ql notes(7) .
+.Ss Density
+.Ql data-density="comfortable|compact|default"
+.No on Ql <html>
+.No sets Ql --cell-h
+.No and Ql --control-h
+.No to 48, 32, or 40px (default) and remaps the spacing steps below
+.Ql lg .
+Type size never changes.
+A coarse pointer gets a 44px touch floor at the default and compact density, in every token file.
+.Ql Jylhis.density.set("compact" | "default" | "comfortable")
+writes
+.Ql data-density .
+.Ss More contrast
+Each mode has a contrast variant for readers whose OS asks for more contrast.
+It is a separate axis from the mode:
+.Ql data-contrast="more"
+on
+.Ql <html> ,
+and without that attribute
+.Ql @media (prefers-contrast: more) .
+The variants raise text, muted text, labels, links and the status inks to AAA (7:1 or more) on
+every ground, borders to 4.5:1 or more, and use pure black and white in Amber.
+Some roles keep a lower floor, stated in their contrast claims.
+In Paper,
+.Ql on-primary
+holds 6:1 on the primary fill.
+The syntax colours hold 7:1 on the ground and on the code ground.
+.Ql text-faint
+holds 7:1 there in Paper and 3:1 in Amber.
+In Amber,
+.Ql status-err
+holds 7:1 on
+.Ql bg ,
+and about 6.6:1 on its 10% tint over
+.Ql surface-raised ,
+the Alert fill.
+The structural part is in
+.Pa tokens.css
+under the same selectors, and no component restates it:
+.Ql --border-hairline , --border-rule
+and
+.Ql --border-bevel
+become 2px,
+.Ql --border-focus
+and
+.Ql --focus-ring-width
+become 3px, links take a 3px underline and the halftone drops.
+Never ship the colours without the structure: colour alone is not enough contrast.
+A variant overrides the roles whose ink must move, the contrast claims that change with them
+and some overlay inks
+.Po Ql hairline ,
+and
+.Ql highlight-strong
+in Amber
+.Pc .
+It also overrides the ANSI slots whose base primitive is too light for 7:1.
+The other slots follow their role.
+.Xr design-terminal 7
+lists them.
+Under
+.Ql @media (forced-colors: active)
+the component sheet restates the bevel borders, focus ring, selected markers and switch track in
+system colours, and
+.Pa elements.css
+restores the native radio.
+.Ss Mode and density helpers
+The bundle sets
+.Ql <html data-mode>
+to
+.Ql light
+or
+.Ql dark
+from a stored choice, then
+.Ql prefers-color-scheme ,
+and
+.Ql data-contrast
+from a stored choice, then
+.Ql prefers-contrast ,
+and follows the OS when it changes.
+A page that writes its own attribute keeps it until the matching
+.Fn set
+call.
+.Bl -bullet
+.It
+.Ql Jylhis.mode.get()
+returns
+.Ql light
+or
+.Ql dark .
+.It
+.Ql Jylhis.mode.set("light" | "dark" | "system")
+sets and remembers the mode;
+.Ql system
+forgets the choice.
+.It
+.Ql Jylhis.mode.toggle()
+flips between light and dark and remembers it.
+.It
+.Ql Jylhis.contrast.set("more" | "system")
+writes or removes
+.Ql data-contrast="more" .
+.It
+.Ql Jylhis.density.set("compact" | "default" | "comfortable")
+writes
+.Ql data-density ,
+which changes control heights and table padding, never type size.
+.El
+.Ss Space and shape
+.Bl -tag -width Ds
+.It Spacing
+4px grid with a 2px micro-step:
+.\" BEGIN GENERATED space-scale
+.Bl -column "xxxxxxxxxxx" "xxxxxxxx" "xxxxxxxxxxxxxx" -offset indent
+.It Sy Token Ta Sy Size Ta Sy Pixels at 16px
+.It Ql --space-2xs Ta 0.125rem Ta 2px
+.It Ql --space-xs Ta 0.25rem Ta 4px
+.It Ql --space-sm Ta 0.5rem Ta 8px
+.It Ql --space-md Ta 1rem Ta 16px
+.It Ql --space-lg Ta 1.5rem Ta 24px
+.It Ql --space-xl Ta 2rem Ta 32px
+.It Ql --space-2xl Ta 3rem Ta 48px
+.It Ql --space-3xl Ta 4rem Ta 64px
+.El
+.\" END GENERATED space-scale
+.Pp
+Use no value between steps.
+Change the layout instead.
+.It Layout
+.Ql --layout-max
+is 1120px.
+.Ql --layout-measure
+is 65ch.
+.Ql --layout-content-max
+is 72ch, the text width of
+.Ql .ds-frame
+before its padding.
+.Ql --layout-rail
+is 16rem, the open width of the
+.Sy Rail .
+The rail collapses at
+.Ql md .
+.Ql --layout-rail-collapsed
+is 3.5rem: the rail track of a reading page and the resting width of the
+.Sy Rail .
+.Ql --layout-margin-width
+is 16rem, the margin track that holds sidenotes, and
+.Ql --layout-gap
+is 2.5rem, the gap between the measure and that track.
+.Ql --layout-padding-mobile
+is 1.25rem, the side padding of reading pages and panels below
+.Ql md .
+.Ql --layout-header-height
+is 4rem and
+.Ql --layout-header-height-compact
+is 2.75rem, for the columns header and its scrolled state.
+.No Breakpoints: Ql sm , md
+are 40em and 53.75em.
+Media queries repeat them literally.
+.It Corner
+There is one corner: 2px
+.Pq Ql --radius .
+.Ql --radius-none
+is 0, only for a corner where a surface meets the bar rule, as in
+.Xr design-desktop 7 .
+There is no other radius variable: the
+.Ql --radius-xs
+to
+.Ql --radius-pill
+steps are removed in 7.0.
+No shape is round, except a dot.
+A radio is a dot: it is round, so an empty radio and an empty checkbox differ by outline.
+.It Border widths
+.Ql --border-hairline
+is 1px.
+.Ql --border-rule
+is 2px.
+.Ql --border-bevel
+is 2px.
+.Ql --border-bevel-edge
+is 3px.
+.Ql --border-focus
+is 2px.
+.Ql --border-marker
+is 3px and marks a selected item only.
+There are no decorative side stripes.
+.It Elevation
+Step up one ground and draw the hairline.
+.Ql --shadow-float
+is for modals, sheets, popovers, toasts and dropdowns.
+Each mode has its own value.
+It is the only shadow.
+.It Layers
+.\" BEGIN GENERATED z-scale
+.Bl -column "xxxxxxxxxx" "xxxxx" -offset indent
+.It Sy Token Ta Sy Value
+.It Ql --z-base Ta 0
+.It Ql --z-sticky Ta 10
+.It Ql --z-scrim Ta 40
+.It Ql --z-modal Ta 50
+.It Ql --z-toast Ta 60
+.It Ql --z-skip Ta 100
+.El
+.\" END GENERATED z-scale
+.Pp
+Never write a raw
+.Ql z-index .
+The values order the layers of the page.
+They do not order the top layer: a popover, a dialog and the toast stack (a manual popover) sit
+above every
+.Ql z-index .
+.It Frames
+.Ql .ds-frame
+.No holds the page in a centred column between two rules.
+.Ql .ds-rule
+crosses it edge to edge between sections.
+.It Grouping
+Spacing and
+.Ql .ds-rule
+are the default way to group content.
+.No The auto-fit Ql Grid
+is for a uniform collection of like items, such as project cards.
+Do not put a box around each group, and do not nest a bordered panel inside another.
+.El
+.Ss Controls and the bevel
+A control that you press has the hybrid bevel.
+A panel that is not a control is flat.
+Squint at the screen: everything raised is clickable, and everything clickable is raised or
+underlined.
+.Pp
+The bevel has a face (a slightly darker ground), a light top-left edge, a dark bottom-right edge
+and a 3px bottom edge in
+.Ql bevel-edge .
+A press sinks the control by 1px in 80ms
+.Pq Ql --transition-press
+and flattens the edge.
+A disabled control is flat.
+A control that is unavailable for now stays visible and flat, with the reason in help text beside
+it, linked to the control with
+.Ql aria-describedby ,
+because a disabled control takes no focus and a Tooltip is not reachable by touch.
+A disabled control marks a state that will end.
+A control that can never apply in the current context is not rendered, and this is the only case
+that omits a control.
+Menu items follow the same rules.
+A primary control uses the
+.Ql primary
+family for the same four faces.
+.Pp
+The bevel belongs to buttons, keys, segmented items, tabs, pagination and the thumbs of
+.Ql Switch
+and
+.Ql Slider .
+A selected segment and the current page are held down.
+They take the sunk bevel (the pressed edge colours), the
+.Ql selection-bg
+ground and weight 600.
+Fields are the opposite: recessed, with an inner edge, and they take the bevel colours in
+reverse.
+Cards, plates, callouts and code blocks are flat.
+.Pa scripts/validate-a11y-css.mjs
+checks that the bevel variables appear only in the pressable and field rules.
+.Pp
+Only a
+.Ql Button
+with
+.Ql aria-pressed
+is a toggle, and it shows the held-down bevel.
+Any other Button shows no on or off state, and form state uses a Checkbox or Switch.
+The held-down key stays as a tool idiom.
+.Ss Halftone
+The halftone is a field of ink dots,
+.Ql .ds-halftone ,
+drawn by a
+.Ql radial-gradient
+at
+.Ql --halftone-pitch
+(6px) with dots of
+.Ql --halftone-dot-radius
+(1.1px) in
+.Ql halftone-dot .
+A page has at most one halftone area.
+The halftone is never behind text.
+If you notice the texture before the content, it is too strong.
+The only other gradient is the scroll edge of
+.Ql .ds-table-scroll
+and
+.Ql .ds-codeblock .
+.Ss Motion
+Surfaces extend or read out.
+They never fade or bounce.
+.Ql --transition-fast , base , slow , long
+are 150, 250, 360 and 480ms, all ease-out curves.
+.Ql --transition-press
+is 80ms and is for the bevel.
+.No Animate colour and translate only, plus the idioms in Pa motion.css :
+.Ql .ds-line-extend
+.No (scaleX), Ql .ds-readout
+.No (stepped width) and Ql .ds-caret
+(stepped opacity, once per surface at most).
+The caret marks a real prompt or a load in flight, never a decoration.
+.Ql .ds-line-extend
+.No and Ql .ds-readout
+are for a rule or a value that really arrives late, such as a fetched result.
+They are never a scroll or page-load decoration: content already on the page is static.
+.No Under Ql prefers-reduced-motion
+they land in the final state.
+The guard in
+.Pa colors_and_type.css
+covers every helper.
+Nothing flashes more than 3 times per second.
+.Pp
+.Sy Surface motion .
+A surface is anything that opens over the work: a panel, menu, popover, sheet, toast, OSD or
+launcher.
+.Bl -bullet
+.It
+A surface extends from its anchor, the edge or control that opened it.
+A clip edge travels out from the anchor.
+The content translates the last 8px
+.Pq Ql space-sm
+into place.
+.It
+Enter takes
+.Ql motion.surface-enter
+(250ms, base curve).
+Exit takes
+.Ql motion.surface-exit
+(150ms, fast curve).
+Exit is always shorter than enter.
+.It
+An interrupted open or close retargets from its current state.
+It never restarts and never jumps to an end.
+.It
+A surface never fades, scales or bounces.
+Its opacity stays 1 for the whole motion.
+.It
+A surface that the keyboard calls many times an hour opens at once.
+Examples are a launcher, a menu and the value change in an OSD.
+.It
+A tooltip appears at once and leaves at once.
+.It
+A surface takes input on the first frame after the open command, also while it moves.
+Motion never delays typing.
+.It
+Under reduced motion, a surface lands in its final state at once.
+.El
+.Ss What the system never does
+.Bl -bullet -compact
+.It
+Gradients (except the halftone and the scroll edge), glass, blur, shadows on flat panels, emoji,
+icon fonts, illustrations.
+.It
+More than one primary action or one halftone on a page.
+The mark does not count as a primary action.
+.It
+Text in the signal red.
+.Ql status-err
+and the Amber
+.Ql destructive
+label are roles of their own and may be red text.
+.It
+A second corner radius.
+.It
+A bevel on a panel, or a flat pressable.
+.It
+Meaning by hue alone.
+.It
+A hex value outside the tokens, or an alias written as a copy.
+.It
+A chart colour in interface chrome.
+.It
+Bright black text, except decoration.
+.It
+Marketing adjectives and exclamation marks.
+.El
+.Ss Icons and the mark
+Icons are one stroked set in
+.Pa icons/ :
+SVG files on a 24px grid, 1.75px stroke,
+.Ql currentColor ,
+square caps and miter joins.
+No icon draws thinner than 1.5px: below 21px the
+.Ql Icon
+component widens the stroke to hold it.
+Icons sized by CSS hold the same 1.5px stroke.
+One icon keeps one meaning wherever it appears.
+The same action or object always gets the same icon.
+.\" BEGIN GENERATED icons
+The set has 35 icons:
+.Li archive , arrow-right , arrow-up-right , battery , bell ,
+.Li bluetooth , briefcase , check , chevron-right , clock ,
+.Li close , cloud , code , copy , cpu ,
+.Li download , drive-restore , error , file-text , gauge ,
+.Li grid , info , mail , menu , message-question ,
+.Li moon , mute , rss , search , sliders ,
+.Li sun , terminal , volume , warning , wifi .
+.\" END GENERATED icons
+The
+.Ql Icon
+component draws one inline.
+It is
+.Ql aria-hidden
+unless it has a label.
+An icon-only button needs an
+.Ql aria-label .
+When no icon fits, draw a new one in the same grid.
+Plain text glyphs such as
+.Ql $
+and
+.Ql //
+stay text.
+.Pp
+The mark is
+.Ql jy ❯ ,
+rendered by
+.Ql .ds-mark
+and the
+.Ql Mark
+component.
+.Li jy
+is IBM Plex Mono.
+IBM Plex Mono has no U+276F, so the web chevron is the
+.Li chevron-right
+icon in
+.Ql primary .
+Terminals and CLIs keep the Unicode glyph.
+Use the mark once per surface (footer sign-off, contact line, man-page footer, 404).
+Never use it above 56px and never in a code block.
+The mark is static and never carries the blinking caret.
+There is no logo file.
+.Ss Accessibility
+WCAG 2 floors: body and heading text AAA, meta AA, every pair measured in both modes and claimed
+in the tokens.
+Text resizes to 200% and reflows at 320px without two-dimensional scrolling.
+.No Long strings use Ql overflow-wrap: anywhere ;
+.No grids use Ql repeat(auto-fit, minmax(min(15rem, 100%), 1fr)) .
+.Ql .sr-only
+hides text visually only.
+.Pp
+There are no colour-vision variants.
+Lightness carries meaning, and the status colours, the only red and green set, carry a glyph and
+a word.
+Check a change desaturated, then in a CVD simulator.
+.No Live updates go in an Ql aria-live="polite"
+.No region; a loading control takes Ql aria-busy="true"
+and a trailing mono ellipsis.
+An icon-only button has an
+.Ql aria-label
+that starts with a verb naming the action, such as close or copy.
+It leaves out the role, the state and the input device: a close button is labelled
+.Ql close ,
+not
+.Ql close button .
+A bar chart labels each bar with its value.
+A password field allows paste and copy and turns spellcheck off.
+.Pp
+Every
+.Ql img
+has an
+.Ql alt
+that carries its meaning, and a decorative image has
+.Ql alt="" .
+A
+.Ql Figure
+caption does not replace the alt.
+A chart has the hidden table of
+.Ql BarChart
+or a written summary.
+.Pp
+Tab order follows the document order; see the Keyboard section of
+.Xr design-components 7 .
+Headings follow one order with no skipped levels: an
+.Ql h3
+never follows an
+.Ql h1
+directly.
+.Ql Navbar , Breadcrumb , Pagination
+and
+.Ql Rail
+are labelled
+.Ql nav
+landmarks.
+A page has one
+.Ql main
+that the skip link targets, and a second
+.Ql nav
+of the same kind gets its own label.
+A basic function never depends on double-click, drag, a modifier key or one input device, and
+every drag has a single-pointer alternative.
+For example, a list that reorders by drag also offers move up and move down buttons.
+.Ss Token guard
+A consumer must not use a token the system does not define.
+.Pa scripts/check-tokens.ts
+scans CSS, Astro, HTML and JSX files and fails on each
+.Ql var(--color-*) ,
+.Ql var(--font-*) ,
+.Ql var(--type-scale-*)
+(removed, so always a failure) or
+.Ql var(--space-*)
+use that no definition provides.
+.Bd -literal -offset indent
+bun projects/libs/design/scripts/check-tokens.ts [--defs css] [--allow name=reason] dir ...
+.Ed
+.Pp
+A use is defined when one of these is true:
+.Bl -bullet -compact
+.It
+The generated
+.Pa tokens.css
+or
+.Pa density.css
+defines it.
+.It
+A stylesheet that the file imports or links defines it.
+.It
+The same file defines it earlier.
+A definition in a top-level rule or in markup holds to the end of the file.
+A definition in a nested block holds in that block only.
+A use before every definition is a failure.
+.El
+.Pp
+.Fl Fl defs
+adds a stylesheet of app-level aliases to the global set.
+.Fl Fl allow
+accepts one token everywhere and needs a reason.
+Each site sets
+.Ql token_dirs
+in its justfile and the shared
+.Pa platform/just/design-tokens.just
+adds the
+.Cm check-tokens
+recipe to
+.Cm check .
+The guard covers jylhis-com, personal-docs-website, document-search (atlas web),
+ventilation-advisor and weiqi-board.
+.Ql just test
+in
+.Pa projects/libs/design
+runs the guard's own tests.
+.Ss Changing a token
+Edit
+.Pa tokens/
+and nothing else.
+Obey the alias rule: a role holds no hex, so it aliases a primitive, or another role when it
+means the same colour.
+A new ink is a new primitive in the mode file; its name carries its family and lightness, so a
+value that moves lightness renames the primitive and every alias of it.
+Write the token files in the
+.Ql JSON.stringify
+form.
+Generated files are never edited by hand.
+.Bl -enum
+.It
+.No For the whole palette, edit the primitives in Pa tokens/
+.No and run Ql bun scripts/solve-palette.mjs .
+The solver keeps the hue of the roles listed in its claim table and moves the lightness of
+their primitive until the named ink on them reaches the contrast target.
+It keeps the chroma too, unless that lightness is out of the sRGB gamut: then it lowers the
+chroma until the colour fits.
+Amber
+.Ql selection-bg
+is solved this way.
+The solver follows the alias chain to the primitive.
+It refuses a chain with a role-to-role hop.
+It refuses a change to a primitive that another role also ends at; a primitive that already holds
+the target is not a change, so it passes.
+.It
+.No To apply edits from the artifact, run Ql just tokens-import Ar tokens.json
+.No on its Pa project/tokens.json .
+(Add
+.Fl -dry-run
+to
+.Pa scripts/tokens-import.mjs
+to check without writing.)
+The importer accepts the theme ids
+.Ql light,dark
+or
+.Ql paper,amber ,
+each optionally followed by their contrast ids, and token names with or without the
+.Ql color-
+prefix.
+It writes colours, spacing, radius, border widths, layout, the control box, the halftone field,
+z-index, float shadow and type styles.
+It never creates a role.
+A changed colour takes the first case that fits:
+.Bl -bullet -compact
+.It
+A token that holds a literal, such as an overlay ink, takes the new value.
+.It
+A role that aliases another role is reported, never written: change the role it follows.
+.It
+When a primitive of the context already holds the colour, the role is rebound to it.
+.It
+When the role is the only one that ends at its primitive, the primitive takes the colour.
+If the same role in the sibling context
+.Pq the mode or its contrast variant
+also ends there, it must import the same colour.
+When the primitive's name no longer fits the colour, the importer reports the new name; rename
+the primitive by hand.
+.It
+Otherwise the primitive is shared: the change is reported and left for a hand edit.
+.El
+Derived tokens (the foregrounds,
+.Ql code-* ,
+.Ql syntax-tag
+and
+.Ql scrim )
+are compared with the tree and reported, never written.
+.Ql --dry-run
+reports the changes and writes nothing.
+.It
+.No The templates in Pa platforms/_reference/
+.No name roles as Ql {{token:role}}
+placeholders with the filters
+.Ql |bare
+(rrggbb) and
+.Ql |gpl
+(decimal RGB).
+One template fills all four contexts.
+.Ql {{base:role}}
+gives the colour of the light or dark mode without its contrast variant,
+.Ql {{dim:border.focus}}
+a length, time or count of
+.Pa tokens/base.tokens.json
+as a plain number, and
+.Ql {{slug}} , {{name}}
+and
+.Ql {{label}}
+the name of the context.
+The GTK template
+.Pa platforms/gtk/jylhis.css.in
+also uses
+.Ql {{shade}} .
+A palette change needs no retune.
+.Pa scripts/validate-tokens.mjs
+fails on a literal hex, an unknown role or a malformed placeholder.
+.Pa scripts/validate-platforms.mjs
+reads the colour pairs back from the filled files and fails on text below 4.5:1 (7:1 in a
+contrast variant) or a border, ring or cursor below 3:1.
+.It
+.No Run Ql just generate .
+.It
+.No Run Ql just validate .
+It fails on a broken contrast claim, a broken alias, a stale tracked target or a stale
+.Pa fonts/ .
+Fix the value or the claim, knowingly.
+.It
+.No Run Ql just artifact
+and publish the folder it prints.
+The export names the themes Paper and Amber and replaces its own files.
+It writes the usage rules of this page and its companions as
+.Pa project/README.md ,
+the philosophy and the desktop as sections of their own, and
+.Pa project/tokens.css
+in the layout the artifact compiles, which design canvases and slide decks load.
+It keeps
+.Pa project/design-system.json ,
+the index that the artifact owns.
+The artifact keeps pictures as uploads, so the icons go to
+.Pa uploads/Icons/
+beside
+.Pa project/ ;
+upload the new ones and name them in the index.
+.El
+.Pp
+Add a token only when no existing one covers the use, in both modes.
+Say why in the commit.
+.Sh ENVIRONMENT
+.Bl -tag -width Ds
+.It Ev DESIGN_SKIP_MANDOC
+Set to
+.Ql 1
+to let
+.Pa scripts/validate-artifact-export.mjs
+skip the full artifact export and the README heading and table checks when
+.Xr mandoc 1
+is not on
+.Ev PATH .
+The script prints a
+.Ql SKIPPED
+line and exits 0.
+Without the variable a missing mandoc is an error.
+Inside a Nix build
+.Pq Ev NIX_BUILD_TOP No is set
+the variable is ignored and a missing mandoc is always an error.
+.El
+.Sh FILES
+.Bl -tag -width Ds -compact
+.It Pa tokens/
+the DTCG sources; see
+.Sx Sources .
+.It Pa fonts/
+the committed woff2 subsets, the manifest and the licences; see
+.Sx Type .
+.It Pa icons/
+the SVG icons; see
+.Sx Icons and the mark .
+.It Pa styles.css
+one-import entry: type, elements, density, motion, components.
+.It Pa colors_and_type.css
+.No type helpers; imports Pa tokens.css No and Pa fonts.css .
+.It Pa elements.css
+bare HTML elements at zero specificity; see the Elements section of
+.Xr design-components 7 .
+.It Pa motion.css , Pa density.css
+motion idioms and the density axis.
+.It Pa components/
+CSS, JSX, types and previews.
+.It Pa platforms/
+terminal, editor and desktop targets:
+.Pa ghostty , console , base16 , shell/fzf-* No from Pa scripts/lib/terminal.mjs ;
+.Pa shadcn/tokens.css No from Pa scripts/lib/shadcn.mjs ;
+.Pa quickshell/Tokens.qml No and Pa quickshell/qmldir No from Pa scripts/lib/quickshell.mjs ;
+.Pa gtk , charm , plymouth
+from the theme; the rest
+.Pq Pa bat , emacs , rofi , hyprland , waybar , mako , kvantum , gimp
+.No from the role templates in Pa platforms/_reference/ .
+.Pa mako/config
+and
+.Pa waybar/style.css
+are the light files under the names those tools read by default; they are tracked and validated.
+.No Kvantum reads Pa kvantum/JylhisLight/JylhisLight.kvconfig
+.No and its dark twin, a Ql [GeneralColors]
+.No section over the default Kvantum SVG; copy the directory to Pa ~/.config/Kvantum/ .
+.Pa shell/starship.toml
+and the dircolors use ANSI names and are hand-written.
+.Pa hyprland/jylhis-light.lua ,
+.Pa jylhis-dark.lua ,
+.Pa jylhis-light-contrast.lua
+and
+.Pa jylhis-dark-contrast.lua
+hold the colours of each context, generated;
+.Pa hyprland/jylhis.lua
+(the window visuals) and
+.Pa hyprland/jylhis-keys.lua
+(keybinds and window rules) are hand-written Lua for Hyprland 0.57 and later.
+.Pa kvantum/qt5ct.conf.fragment
+is the hand-written qt5ct and qt6ct fragment that selects the Kvantum style.
+.No A Plymouth theme installs under Pa share/plymouth/themes/ ,
+where Plymouth looks for it.
+.It Pa platforms/shadcn/tokens.css
+the shadcn sheet.
+.Ql --primary
+is the link blue in both modes, through
+.Ql accent .
+.Ql --signal
+and
+.Ql --signal-foreground
+are the opt-in red, and
+.Pa platforms/shadcn/tailwind-preset.js
+adds the
+.Ql signal
+colour.
+The preset's
+.Ql dark:
+variant follows the sheet: a
+.Ql .dark
+or
+.Ql data-mode="dark"
+ancestor, or the OS preference when no
+.Ql .light
+or
+.Ql data-mode="light"
+ancestor is present.
+It never applies in print.
+.It Pa platforms/starlight/
+the Starlight theme.
+.Pa theme.css
+maps the
+.Ql --sl-*
+variables onto the tokens.
+.Pa head.mjs
+exports
+.Va designHead ,
+the script that mirrors Starlight's
+.Ql data-theme
+onto
+.Ql data-mode .
+Import them as
+.Ql @jylhis/design/starlight/theme.css
+and
+.Ql @jylhis/design/starlight/head.mjs .
+.It Pa nix/exports.nix
+the Nix interface: overlay
+.Pq Ql pkgs.jylhis-themes ,
+per-target packages
+.Pq Ql pkgs.jylhis-themes-targets ,
+.Ql ghostty-jylhis
+(Ghostty wrapped with the themes), Home Manager and Stylix modules,
+.Ql lib.mkPalette ,
+.Ql lib.fonts ,
+.Ql lib.toBase16Scheme
+(the store path of the base16 file of a mode),
+.Ql lib.variants
+(the four variant names) and
+.Ql lib.gtkVariants
+(the variant for each GTK contrast setting).
+.It Pa nix/palette.nix
+the one Nix token reader, used by marchyo, zellij, Plymouth and the Hermes skin.
+It resolves aliases.
+.It Pa nix/fonts.nix
+the family names and the nixpkgs packages of Jost, Fira Sans and IBM Plex Mono, for desktop
+configurations.
+Newsreader is for the web only and is not in it.
+.It Pa nix/webfonts.nix
+the woff2 build.
+.It Pa scripts/
+generator, palette solver, importer, artifact exporter, validators, token guard.
+.Ql just previews Op Ar Component ...
+runs
+.Pa scripts/render-previews.sh ,
+which renders
+.Pa components/*/preview.html
+to PNGs cropped to the content height, desktop and phone side by side.
+It needs Bun, Chrome and
+.Xr magick 1 .
+.Fl m
+picks the contexts
+.Pq Ql light , dark , light-contrast , dark-contrast ,
+.Fl O
+the image directory; lowercase
+.Fl o
+is reserved for a format flag.
+.El
+.Sh EXAMPLES
+Consume the system from CSS.
+The page follows the reader's colour scheme with no script:
+.Bd -literal -offset indent
+@import "@jylhis/design/colors_and_type.css";
+@import "@jylhis/design/elements.css";
+html { background: var(--color-bg); color: var(--color-text); }
+a { color: var(--color-link); }
+.Ed
+.Pp
+Let the reader override it, and keep the choice.
+The key is the one that
+.Ql Jylhis.mode
+reads, so a page can add the runtime later and keep the choice:
+.Bd -literal -offset indent
+const KEY = "jylhis-mode";
+const saved = localStorage.getItem(KEY);
+if (saved === "light" || saved === "dark")
+  document.documentElement.dataset.mode = saved;
+const pick = (mode) => {
+  document.documentElement.dataset.mode = mode;   // "light" or "dark"
+  localStorage.setItem(KEY, mode);
+};
+.Ed
+.Pp
+Use the Tailwind preset in an ES module config.
+The preset carries no plugins, so add the ones you need:
+.Bd -literal -offset indent
+import designPreset from "@jylhis/design/tailwind-preset";
+import tailwindcssAnimate from "tailwindcss-animate";
+
+export default {
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  presets: [designPreset],
+  plugins: [tailwindcssAnimate],
+};
+.Ed
+.Pp
+Read the palette in Nix:
+.Bd -literal -offset indent
+p = import "${jylhis-design}/nix/palette.nix" { inherit lib; mode = "dark"; };
+p.hex.primary           # "#ffa028"
+p.theme.palette.bg.light
+.Ed
+.Pp
+Check an artifact export against the tree, then refresh the artifact:
+.Bd -literal -offset indent
+bun scripts/tokens-import.mjs ~/Downloads/tokens.json --dry-run
+just artifact
+.Ed
+.Pp
+Render two component previews in the light and the dark contrast context:
+.Bd -literal -offset indent
+just previews -m light-contrast,dark-contrast -O "$TMPDIR/previews" Button Alert
+.Ed
+.Sh SEE ALSO
+.Xr project.nix 5 ,
+.Xr design-components 7 ,
+.Xr design-desktop 7 ,
+.Xr design-philosophy 7 ,
+.Xr design-terminal 7 ,
+.Xr design-voice 7 ,
+.Xr j10s-doctrine 7 ,
+.Xr j10s-manual 7 ,
+.Xr kit 7

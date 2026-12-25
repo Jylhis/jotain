@@ -1,0 +1,212 @@
+.\" Assisted-by: Claude Code:claude-sonnet-5-5
+.\" Assisted-by: Claude Code:claude-haiku-5-5
+.Dd December 16, 2026
+.Dt REPO-REVIEW 7
+.Os
+.Sh NAME
+.Nm repo-review
+.Nd Emacs package for whole-repository code review queues
+.Sh DESCRIPTION
+.Nm
+is the project of the Emacs package
+.Sy repo-review .
+The package builds an Org queue with one headline per file of a project.
+It opens each file read-only for review and tracks which files were viewed.
+It can also review a Forge pull request and post the drafted comments to GitHub.
+The commentary at the top of
+.Pa repo-review.el
+lists every command.
+.Pp
+The package is one file,
+.Pa repo-review.el ,
+with the prefix
+.Ql repo-review- .
+It needs Emacs 29.1 and the built-in
+.Sy org
+package.
+.Sy org-remark ,
+.Sy forge ,
+.Sy ghub
+and
+.Sy gptel
+are optional and are loaded only by the commands that use them.
+The tests call
+.Xr git 1 .
+.Pp
+The Emacs distribution in
+.Pa projects/distros/emacs
+installs the package from this directory and configures it in
+.Pa lisp/init-review.el
+with
+.Ql use-package .
+The entry points are the commands
+.Ic repo-review-start
+and
+.Ic repo-review-pullreq .
+.Ss Queue
+.Ic repo-review-start
+opens the queue of the current project and builds it when it does not exist.
+With a prefix argument, it asks for confirmation.
+Then it rebuilds the queue and discards the review state.
+In the queue buffer these keys work:
+.Bl -tag -width Ds
+.It Ql RET
+Open the file under the headline read-only.
+In a pull request queue, show the diff of the file instead.
+.It Ql e
+Open the file under the headline for editing.
+.It Ql g
+Append the files that the project gained since the queue was built.
+.It Ql v
+Toggle the viewed state of the entry at point.
+.It Ql m
+Mark the entry at point as viewed.
+.It Ql u
+Remove the viewed mark of the entry at point.
+.It Ql N
+Move to the next TODO headline that is not marked as viewed.
+.It Ql n
+Move to the next visible heading.
+.It Ql p
+Move to the previous visible heading.
+.It Ql t
+Change the Org TODO state of the entry.
+.It Ql /
+Show a sparse tree.
+.It Ql q
+Quit the window.
+.El
+.Pp
+The viewed state is an Org tag and the file revision in the entry.
+A file that changed after you marked it loses its mark.
+The mark clears when the queue opens or refreshes.
+.Ss Pull requests
+.Ic repo-review-pullreq
+opens the queue of a Forge pull request or merge request.
+It uses the request at point, or asks for a number.
+The queue lists the files that differ between the base and the head revision.
+Both revisions must exist locally, so run
+.Ic forge-pull
+or fetch the request first.
+.Pp
+In the queue, RET shows the diff of a file read-only.
+The diff buffer has these keys:
+.Bl -tag -width Ds
+.It Ql c
+Save a review comment on the added or unchanged line at point as a draft.
+The draft goes in the queue file and nothing is sent to the forge.
+.It Ql a
+Ask the AI for a comment on the hunk at point.
+The answer opens in the minibuffer for editing.
+It is saved as a draft only when you accept it.
+.It Ql v
+Toggle the viewed state of the file.
+.El
+.Pp
+In the queue, these keys send the drafts to the forge:
+.Bl -tag -width Ds
+.It Ql P
+Post each unposted draft as a review comment.
+The command lists the drafts and asks for confirmation first.
+A posted draft gets a
+.Ql POSTED
+property and is not sent again.
+.It Ql R
+Send all unposted drafts as one review.
+The command asks for a summary, and for an outcome on GitHub.
+On GitHub the outcomes are pending, comment, approve and request changes.
+Pending leaves the review for you to submit on the forge.
+On GitLab the drafts become draft notes, published together as plain comments.
+The command lists the drafts and asks for confirmation first.
+.El
+.Ss AI commands
+Two commands ask a language model for text through
+.Va repo-review-ai-function .
+The diff command sends the hunk at point, cut to
+.Va repo-review-ai-max-chars
+characters.
+The draft check sends the draft comment at point.
+Neither command posts anything to the forge.
+.Bl -tag -width Ds
+.It Ql A
+In the queue, run
+.Ic repo-review-ai-check-draft .
+It shows advice on the draft comment at point in a separate buffer.
+The draft stays unchanged.
+.It Ql a
+In a diff, run
+.Ic repo-review-ai-draft-comment .
+It asks for one short comment on the hunk at point.
+The answer opens for editing.
+.El
+.Pp
+The default function uses gptel.
+Without gptel, the commands stop with an error.
+.Ss Options
+All options belong to the
+.Ql repo-review
+customize group.
+.Bl -tag -width Ds
+.It Va repo-review-queue-dir
+The directory of the queue files.
+Default: the
+.Pa repo-review/
+folder under the user Emacs directory.
+.It Va repo-review-source-extensions
+Lowercase file extensions, without the dot, to include in the queue.
+Default: nil, which includes every file that
+.Ic project-files
+returns.
+.It Va repo-review-exclude-regexp
+A regexp that matches project-relative paths to leave out.
+Default: nil.
+.It Va repo-review-post-function
+The function that sends one request to the forge.
+It runs only after you confirm a post.
+Default: the Ghub sender, which refuses in a non-interactive session.
+.It Va repo-review-mark-viewed-on-visit
+When non-nil, opening a file from the queue marks it as viewed.
+Default: nil.
+.It Va repo-review-ai-function
+The function that sends a prompt to a language model.
+It receives the prompt and a callback.
+Default: the function that uses gptel.
+.It Va repo-review-ai-system-prompt
+The system prompt of the AI commands.
+Default: a prompt that asks for plain review text, without markdown headings.
+.It Va repo-review-ai-max-chars
+The longest diff text, in characters, that the AI commands send.
+Default: 20000.
+.It Va repo-review-use-org-remark
+When non-nil, enable
+.Ic org-remark-mode
+in files that the queue opens.
+Its notes go to a file beside the queue, never into the source tree.
+Default: t.
+.El
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa repo-review.el
+The package.
+.It Pa test/repo-review-test.el
+The ERT suite.
+It builds throwaway git repositories and stubs the network.
+.It Pa package.nix
+The Nix build, through
+.Pa platform/kit/elisp-lib.nix .
+.El
+.Sh EXAMPLES
+Run the tests and the lints:
+.Bd -literal -offset indent
+just test
+just lint-elisp
+.Ed
+.Pp
+Build the package and run the suite in the Nix sandbox:
+.Bd -literal -offset indent
+just nix-build
+just nix-check
+.Ed
+.Sh SEE ALSO
+.Xr emacs 7 ,
+.Xr kit 7

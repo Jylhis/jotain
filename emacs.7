@@ -1,0 +1,447 @@
+.\" Assisted-by: Codex:GPT-6
+.\" Assisted-by: Claude Code:claude-sonnet-5-5
+.Dd November 24, 2026
+.Dt EMACS 7
+.Os
+.Sh NAME
+.Nm emacs
+.Nd GNU Emacs 31 configuration with a Nix build layer
+.Sh SYNOPSIS
+.Ql just run-built
+.Op Ar args
+.Pp
+.Ql just test | nix-check | fmt | build
+.Sh DESCRIPTION
+This project is a GNU Emacs 31 configuration with a Nix build layer.
+The floor is Emacs 31.1.
+The configuration relies on Emacs 31 defaults, so the
+.Ql mainline
+variant (nixpkgs' Emacs 30) is not supported for it.
+The configuration uses built-in Emacs conventions.
+It includes completion with Consult, Git workflows with Magit and an
+Org-backed repository review queue.
+Nix builds the editor, and binary-cache parity is an invariant.
+Modular Emacs Lisp configures it:
+.Pa early-init.el ,
+.Pa init.el
+and one
+.Pa lisp/init-*.el
+file for each concern.
+.Pp
+The Nix expressions are
+.Pa emacs.nix ,
+.Pa overlay.nix ,
+.Pa default.nix ,
+.Pa module.nix
+and
+.Pa module-system.nix .
+Function
+.Pa nix/outputs.nix
+builds the
+.Ql emacs-config
+attribute set from them: the overlay, the modules, the checks, the packages and
+the formatter.
+The j10s tree and the entry points without it all call it.
+It takes
+.Ql nixpkgs ,
+.Ql emacs-overlay
+and
+.Ql treefmt-nix
+as inputs, and the nixtamal pins of the j10s tree supply them.
+The project has no
+.Pa flake.nix .
+.Pp
+The project shell has tooling only: linters, language servers and the
+documentation toolchain.
+It has no Emacs.
+Command
+.Ql just run-built
+builds the distribution and starts it with this configuration,
+isolated from
+.Pa ~/.emacs.d .
+.Pp
+To try the full configuration on
+.Ql x86_64-linux ,
+run the following from a j10s checkout with the
+.Cm dev
+helper set up:
+.Bd -literal -offset indent
+cd projects/distros/emacs
+direnv allow
+dev just run-built
+.Ed
+.Pp
+The first build downloads the editor and its packages.
+After the dashboard opens, open a file in a Git checkout and press
+.Ql C-x g
+for Git status or
+.Ql C-x p R
+for the review queue.
+Open the bundled manual with
+.Ql C-h i d m Emacs config RET .
+.Sh IMPLEMENTATION NOTES
+.Ss Startup
+File
+.Pa early-init.el
+runs before
+.Ql package.el
+and the first frame.
+It sets the startup GC threshold to
+.Va most-positive-fixnum ;
+.Pa lisp/init-core.el
+restores a runtime value.
+It turns off bidi reordering, the tool bar and the scroll bars.
+It sets
+.Va use-package-always-ensure
+to
+.Ql t ,
+so a built-in package needs
+.Ql :ensure nil .
+It moves the native-compilation cache to
+.Pa var/eln-cache/
+and aliases the terminal
+.Ql xterm-ghostty
+to
+.Ql xterm-256color .
+.Pp
+It also pins
+.Va package-quickstart-file
+to
+.Pa var/package-quickstart.el .
+That file caches absolute store paths.
+A hash of
+.Ev EMACSLOADPATH
+in
+.Pa var/package-quickstart.gen
+marks the Nix generation, and the file goes when the hash changes.
+.Pp
+It sets
+.Va custom-file
+to
+.Pa var/custom.el ,
+which Emacs never loads, so git stays the single source of truth.
+Because this happens in
+.Pa early-init.el ,
+Customize never writes
+.Pa ~/.emacs ,
+even when
+.Pa init.el
+does not run.
+.Pp
+File
+.Pa init.el
+adds MELPA and NonGNU as fallback archives and puts
+.Pa lisp/
+on the load path.
+It never fetches the archives at startup.
+Then it requires each module in order.
+Emacs opens on the enlight dashboard unless a file is named on the command line,
+and
+.Ql C-c f
+opens it again.
+.Ss A home-directory init file
+Emacs tries
+.Pa ~/.emacs ,
+.Pa ~/.emacs.el
+and
+.Pa ~/.emacs.elc
+before the
+.Pa init.el
+of the init directory, and the
+.Fl -init-directory
+option does not change that.
+When one of them exists, Emacs loads it, stops looking, and
+.Pa init.el
+never runs.
+The daemon then starts with
+.Pa early-init.el
+only: no modules, no error.
+Customize creates such a file when
+.Va custom-file
+is unset in a session that has no
+.Pa init.el
+to set it.
+.Pp
+.Pa early-init.el
+adds an error to the startup warnings that names the file.
+Move the file away and restart Emacs.
+.Ss Conventions
+A package that enhances a built-in lives in the file of that built-in.
+There is no
+.Pa builtins.el
+and
+.Pa third-party.el
+split.
+Use
+.Ql setopt
+for
+.Ql defcustom
+variables, because
+.Ql setq
+skips the
+.Ql :set
+function and the
+.Ql :type
+check.
+A module has the
+.Ql lexical-binding
+cookie, ends with
+.Ql (provide 'init-<concern>)
+and has a
+.Ql require
+in
+.Pa init.el .
+Global symbols start with
+.Ql my- ,
+and internal ones with
+.Ql my-- .
+.Pp
+The files
+.Pa projects/libs/devenv-el/devenv.el ,
+.Pa projects/libs/repo-review/repo-review.el ,
+.Pa projects/libs/magit-land/magit-land.el
+and
+.Pa projects/libs/conventional-commit/conventional-commit.el
+are standalone packages with their own prefixes.
+.Pa lisp/init-devenv.el ,
+.Pa lisp/init-review.el
+and
+.Pa lisp/init-vc.el
+wire them in.
+Eglot hooks and Apheleia formatters live in
+.Pa lisp/init-prog.el .
+The
+.Pa lisp/init-lang-*.el
+files hold mode regexes and language tweaks.
+.Ss Overlay outputs
+.Pa nix/mk-overlay.nix
+defines these attributes:
+.Bl -tag -width Ds -compact
+.It Ql emacsConfig , emacsConfigNoGui
+Bare Emacs from
+.Pa emacs.nix ,
+with pgtk or terminal-only.
+.It Ql emacsConfigInfo
+The
+.Ql emacs-config.info
+manual.
+.It Ql emacsConfigPackages , emacsConfigPackagesNoGui
+The full distributions.
+They map each
+.Ql use-package
+form to a package and add every tree-sitter grammar.
+.It Ql eca
+The ECA server for
+.Pa lisp/init-ai.el .
+.It Ql likec4Lsp
+The LikeC4 language server for
+.Ql my-likec4-mode .
+.El
+.Pp
+The wrapper of a full distribution appends the runtime tools of
+.Pa nix/runtime-deps.nix
+to
+.Ev PATH
+and the manual to
+.Ev INFOPATH .
+It sets a default
+.Ev ASPELL_CONF
+for the bundled dictionaries.
+The appended
+.Ev INFOPATH
+entry has no trailing colon, because
+.Ql makeBinaryWrapper
+rejects an empty segment.
+The
+.Pa site-start.el
+of nixpkgs adds the separator, so the built-in manuals stay visible.
+.Ss Home Manager module
+.Pa module.nix
+runs the configuration as a user daemon and installs the byte-compiled
+configuration.
+The options
+.Va sonarlint ,
+.Va devenv ,
+.Va dockerfileLsp ,
+.Va onePassword ,
+.Va sops
+and
+.Va claudeCode
+each have an
+.Va enable
+switch that puts the tool on the wrapper path.
+.Va spell.dictionaries
+lists the Aspell dictionaries.
+.Pp
+Option
+.Va environmentFile
+reaches the daemon through systemd
+.Ql EnvironmentFile ,
+so no secret enters the store.
+Option
+.Va authSources
+lists authinfo files and becomes
+.Ev EMACS_CONFIG_AUTH_SOURCES ,
+which
+.Pa lisp/init-systems.el
+prepends to
+.Va auth-sources .
+The module writes
+.Pa ~/.config/eca/config.json
+when
+.Va eca.openrouter.enable
+or
+.Va eca.mistral.enable
+is set, or
+.Va eca.settings
+is not empty.
+The gptel client
+uses Mistral by default; the Claude, OpenRouter, Gemini and Ollama backends stay
+selectable in its menu.
+Mistral reads
+.Ev MISTRAL_API_KEY
+or an auth-source entry for
+.Ql api.mistral.ai ,
+and without a key a request fails with a message and goes to no other provider.
+.Ss Development shell
+.Pa shell.nix
+provides tools only.
+These are
+.Xr treefmt 1 ,
+meson, ninja, buildifier, SonarLint, rass, the ECA server, tagref, the
+Dockerfile language server, nil, pandoc and texinfo.
+It adds the fonts that
+.Pa lisp/init-ui.el
+probes, and xvfb-run on Linux.
+.Ss Checks
+.Pa nix/checks.nix
+defines the checks.
+Each appears as
+.Ql emacs-<name>
+in the checks of the tree.
+.Bl -tag -width Ds -compact
+.It Ql packages-default , packages-emacs , packages-info
+The package builds.
+.It Ql options-doc , packages-doc , packages-doc-in-sync , emacs-api-doc
+The generated documentation.
+.It Ql eca-models-in-sync , lang-eval-doc-in-sync
+Generated and hand-kept files that must agree.
+.It Ql lang-eval-matrix
+The live language matrix from the configuration.
+.It Ql module-eval
+The modules, evaluated without the host frameworks.
+.It Ql formatting , statix , deadnix
+Nix style.
+.It Ql elisp-lint , elisp-compile , elisp-test
+Parentheses, byte compilation and the ERT suite.
+.It Ql config-startup
+Loads
+.Pa early-init.el
+and
+.Pa init.el
+against the real package closure.
+It is the only check that evaluates the
+.Ql :config
+blocks.
+.It Ql scanner-fidelity , emacs-packages-eval
+The package scanner and the package set.
+.It Ql emacs-binaries
+Runs the built Emacs with an isolated home.
+.El
+.Pp
+Check
+.Ql elisp-compile
+is the derivation that the Home Manager module installs.
+.Ss Info manual
+.Pa docs/emacs-config.texi
+is the master file.
+.Pa nix/info-manual.nix
+converts each page of
+.Pa docs/
+into a Texinfo chapter with pandoc and includes it.
+The options and package references come from
+.Pa nix/options-doc.nix
+and
+.Pa nix/packages-doc.nix .
+Then
+.Xr makeinfo 1
+and
+.Xr install-info 1
+build the manual.
+In a source checkout,
+.Pa lisp/init-docs.el
+adds the first existing directory among
+.Ev EMACS_CONFIG_INFO_DIR
+and
+.Pa result-info/share/info
+to
+.Va Info-additional-directory-list .
+.Sh ENVIRONMENT
+.Bl -tag -width Ds
+.It Ev EMACS_CONFIG_AUTH_SOURCES
+Colon-separated authinfo files, set by the Home Manager module.
+.It Ev EMACS_CONFIG_INFO_DIR
+A directory that holds a built manual.
+.It Ev EMACS_CONFIG_PROFILE_STARTUP
+When set, use-package records timings for
+.Ql use-package-report .
+.It Ev EMACS_CONFIG_ELN_PATH
+A store directory of ahead-of-time compiled files, appended to the
+native-compilation load path.
+.El
+.Sh INSTALLATION
+The attribute set
+.Ql emacs-config
+of the j10s tree exposes the full distribution
+.Pq Emacs and the tree-sitter grammars ,
+a bare
+.Ql emacs ,
+a terminal-only
+.Ql emacs-nox ,
+a Home Manager module with the
+.Ql services.emacsConfig
+options that runs the daemon through
+.Ql services.emacs
+(the unit
+.Ql emacs.service ) ,
+and a NixOS module.
+The installation page of the website describes each way.
+The Home Manager module and
+.Ql marchyo.emacs.enable
+both set up
+.Ql services.emacs ,
+so a configuration that enables both fails an assertion; enable one of them.
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa init.el , Pa early-init.el
+The entry points.
+.It Pa lisp/
+The feature modules, loaded from
+.Pa init.el
+in order.
+.It Pa test/
+The ERT suite.
+See
+.Xr emacs-testing 7 .
+.It Pa docs/
+The sources of the Info manual and of the chapters that the website of the Jylhis/jotain repository includes.
+.It Pa emacs.7
+This page.
+.It Pa etc/
+The debug harness, the vendored elisp-doc and the language-evaluation registry.
+.It Pa journal/
+Working notes.
+They can be stale; the code wins.
+.It Pa AGENTS.md
+The contributor guide: structure, commands, style and architecture notes.
+.El
+.Sh SEE ALSO
+.Xr emacs-release-plan 7 ,
+.Xr emacs-review-tools 7 ,
+.Xr emacs-testing 7
+.Pp
+.Lk https://emacs.j10s.io
+.Sh LICENSE
+GPL-3.0-or-later.
+See the file
+.Pa LICENSE .

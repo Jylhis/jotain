@@ -1,0 +1,229 @@
+.\" Assisted-by: Claude Code:claude-sonnet-5-5
+.\" Assisted-by: Claude Code:claude-opus-5-5
+.Dd December 25, 2026
+.Dt DESIGN-TERMINAL 7
+.Os
+.Sh NAME
+.Nm design-terminal
+.Nd the terminal rules of the Jylhis design system and the tools that follow them
+.Sh DESCRIPTION
+This page holds the terminal palette, its ANSI and base16 mappings and the conventions for command-line tools.
+The values, the constraints and the colour roles are in
+.Xr design 7 .
+.Ss Terminal
+Terminals use
+.Ql bg
+for the ground,
+.Ql text
+for the text,
+.Ql primary
+for the cursor and
+.Ql selection-bg
+for the selection.
+The prompt's directory and labels take the frame hue (ochre by day, amber by night); output stays in the default foreground.
+.Pp
+The 16 ANSI slots follow.
+All slots are AA on both grounds, except bright black (decoration, 3:1).
+In the contrast variants they are AAA (7:1), bright black included.
+Black on Amber is a background slot by convention.
+Thirteen slots in Paper and fifteen in Amber alias a role; the rest alias a palette primitive.
+.\" BEGIN GENERATED ansi-table
+.Bl -column "xxxx" "xxxxxxxxxxxxxx" "xxxxxxx" "xxxxxxx" -offset indent
+.It Sy Slot Ta Sy Name Ta Sy Paper Ta Sy Amber
+.It 0 Ta black Ta Ql #22201c Ta Ql #1a1713
+.It 1 Ta red Ta Ql #b80000 Ta Ql #ff6a5a
+.It 2 Ta green Ta Ql #2d6d3d Ta Ql #7fd18a
+.It 3 Ta yellow Ta Ql #704f00 Ta Ql #ffe45c
+.It 4 Ta blue Ta Ql #1e4f8a Ta Ql #8ab8ff
+.It 5 Ta magenta Ta Ql #96005a Ta Ql #ff6db6
+.It 6 Ta cyan Ta Ql #00628a Ta Ql #00b8c6
+.It 7 Ta white Ta Ql #5e574c Ta Ql #a39b8e
+.It 8 Ta bright black Ta Ql #847c6e Ta Ql #786e60
+.It 9 Ta bright red Ta Ql #c03000 Ta Ql #ff8373
+.It 10 Ta bright green Ta Ql #006500 Ta Ql #00bb18
+.It 11 Ta bright yellow Ta Ql #7d6300 Ta Ql #ffa028
+.It 12 Ta bright blue Ta Ql #063dea Ta Ql #749fff
+.It 13 Ta bright magenta Ta Ql #900076 Ta Ql #ff5fec
+.It 14 Ta bright cyan Ta Ql #00675f Ta Ql #00b78f
+.It 15 Ta bright white Ta Ql #1a1814 Ta Ql #f7f3ec
+.El
+.\" END GENERATED ansi-table
+.Pp
+Slot 11 is
+.Ql primary
+in Amber only.
+In Paper the signal is red and must stay rare, so slot 11 is a true dark yellow.
+Tools that colour by ANSI name (prompts, ls, git) then never paint red where they mean yellow.
+The table below names what each slot aliases:
+.\" BEGIN GENERATED ansi-map
+.Bl -column "xxxx" "xxxxxxxxxxxxxxxxxxxx" "xxxxxxxxxxxxxx" -offset indent
+.It Sy Slot Ta Sy Paper Ta Sy Amber
+.It 0 Ta Ql palette.warm-24 Ta Ql surface
+.It 1 Ta Ql status-err Ta Ql status-err
+.It 2 Ta Ql status-ok Ta Ql status-ok
+.It 3 Ta Ql status-warn Ta Ql status-warn
+.It 4 Ta Ql link Ta Ql link
+.It 5 Ta Ql syn-function Ta Ql syn-function
+.It 6 Ta Ql syn-variable Ta Ql syn-variable
+.It 7 Ta Ql text-muted Ta Ql text-muted
+.It 8 Ta Ql text-faint Ta Ql text-faint
+.It 9 Ta Ql palette.vermilion-53 Ta Ql palette.red-75
+.It 10 Ta Ql syn-string Ta Ql syn-string
+.It 11 Ta Ql palette.yellow-51 Ta Ql primary
+.It 12 Ta Ql syn-number Ta Ql syn-number
+.It 13 Ta Ql syn-builtin Ta Ql syn-builtin
+.It 14 Ta Ql syn-type Ta Ql syn-type
+.It 15 Ta Ql text-heading Ta Ql text-heading
+.El
+.\" END GENERATED ansi-map
+.Pp
+The contrast files
+.Pq Pa tokens/light-contrast.tokens.json No and Pa tokens/dark-contrast.tokens.json
+override some slots.
+In Paper, yellow aliases
+.Ql label ,
+and blue, bright red and bright yellow take darker primitives.
+In Amber, green and blue keep their base primitives and bright red takes a lighter red.
+The other slots follow their role.
+.Pp
+Prompts follow the CLI rules: plain, one line, the directory and the git branch, status in colour only on failure
+.Pq Ql ✗ 1
+in slot 1.
+No powerline arrows.
+.Pp
+Base16 has no slot for the signal.
+Tools that use a base16 scheme (Stylix and others) map by role, not by hue:
+.\" BEGIN GENERATED base16
+.Bl -column "xxxxxx" "xxxxxxxxxxxxx" -offset indent
+.It Sy Slot Ta Sy Role
+.It base00 Ta Ql bg
+.It base01 Ta Ql bg-subtle
+.It base02 Ta Ql selection-bg
+.It base03 Ta Ql text-faint
+.It base04 Ta Ql text-muted
+.It base05 Ta Ql text
+.It base06 Ta Ql text-heading
+.It base07 Ta Ql text-heading
+.It base08 Ta Ql status-err
+.It base09 Ta Ql syn-number
+.It base0A Ta Ql status-warn
+.It base0B Ta Ql syn-string
+.It base0C Ta Ql syn-type
+.It base0D Ta Ql syn-function
+.It base0E Ta Ql syn-keyword
+.It base0F Ta Ql syn-docstring
+.El
+.\" END GENERATED base16
+.Pp
+fzf marks a match by underline and weight in the text ink, so a match reads without colour and
+never looks like a link.
+Its pointer is
+.Ql rule .
+.Ss Terminal tools
+CLIs and TUIs follow these rules.
+.Pa scripts/validate-cli-conventions.mjs
+checks the design scripts against some of them and leaves the rest to review.
+.Pp
+The probe runs every top-level
+.Pa .mjs
+and
+.Pa .sh
+file in
+.Pa scripts/ ;
+other files, such as
+.Pa lineage.py
+and
+.Pa check-tokens.ts ,
+are not probed.
+It requires:
+.Bl -bullet -compact
+.It
+.Fl -help , Fl h
+and
+.Fl -version
+exit 0 and print to stdout.
+.It
+.Fl h
+prints the same text as
+.Fl -help
+(compared after trimming).
+.It
+The help text names the script and has a
+.Ql Usage:
+line.
+.It
+.Fl -version
+prints text that starts with
+.Ql X.Y.Z .
+.It
+When the first
+.Ql Usage:
+line has an angle-bracket placeholder outside square brackets, a run with no argument exits 2
+and prints a
+.Ql Usage:
+line to stderr.
+.It
+A
+.Pa .mjs
+script contains the text
+.Ql console.error
+and has a non-zero exit path in its source; files named
+.Pa *generate*
+are exempt from the exit-path check.
+Both are matches on the source text.
+.El
+.Pp
+The probe does not check the other rules.
+Review keeps them:
+.Bl -bullet
+.It
+Shared flags:
+.Fl v , q , n Pq Fl -dry-run ,
+.Fl f Pq Fl -force ,
+.Fl F Pq Fl -format ,
+.Fl -plain , -no-color , -no-input , -no-animation .
+The flag
+.Fl o
+is reserved for format.
+.Pa render-previews.sh
+takes
+.Fl O
+for its output directory, and
+.Pa generate.mjs
+and
+.Pa artifact-export.mjs
+take only
+.Fl -out .
+The probe sends no unknown option.
+.It
+A tool run without a required argument prints a brief usage with one example to stderr.
+The
+.Fl -help
+text of a tool leads with examples.
+The design scripts do not all meet this yet.
+.It
+Data to stdout; diagnostics, prompts and errors to stderr.
+Exit 0 on success, 1 on runtime failure, 2 on usage error.
+.It
+Honour
+.Ev NO_COLOR , CLICOLOR , TERM Ns =dumb , Ev FORCE_COLOR ;
+decorate only a TTY; prefer the 16 named ANSI colours to hex.
+.It
+.No Commands are noun then verb: Ql tool db migrate .
+.It
+An error names the field, the expected shape and the next safe command:
+.Ql ✗ Error: ...
+.No then Ql Try: ... .
+.It
+.No Destructive changes: validate, show the plan, confirm with Ql [y/N] ,
+run, summarise.
+.It
+No spinner by default; print static milestone lines.
+A TUI fits 80x24, reflows on resize, takes readline keys with arrow fallbacks, lists bindings in
+.No a footer and opens help on Ql \&? .
+.El
+.Sh SEE ALSO
+.Xr design 7 ,
+.Xr design-components 7 ,
+.Xr design-desktop 7 ,
+.Xr design-voice 7

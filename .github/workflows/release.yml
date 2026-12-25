@@ -1,0 +1,90 @@
+name: release
+# Carried into the public repository by the publish export (release-kit-release(7)).
+# A tag vX.Y.Z builds the flake package, writes a .sha256 file for each artefact,
+# signs each artefact with cosign in keyless mode and creates the GitHub release
+# from the matching CHANGELOG.md section.
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    name: release ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Nix
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSfL https://nixos.org/nix/install -o "$RUNNER_TEMP/nix-install"
+          sh "$RUNNER_TEMP/nix-install" --daemon --yes
+          {
+            echo "/nix/var/nix/profiles/default/bin"
+          } >> "$GITHUB_PATH"
+          printf 'experimental-features = nix-command flakes\n' | sudo tee -a /etc/nix/nix.conf
+      - name: Write the release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=${TAG#v}
+          awk -v v="$version" '
+            /^## / {
+              if (found) exit
+              if (index($0, "## [" v "]") == 1 || $0 == "## " v || index($0, "## " v " ") == 1) found = 1
+            }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || { echo "CHANGELOG.md has no section for $version" >&2; exit 1; }
+      - name: Build and pack
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          name=${REPO#*/}
+          nix build .#default --print-build-logs -o "$RUNNER_TEMP/out"
+          stage="$RUNNER_TEMP/stage/$name-${TAG#v}"
+          mkdir -p "$stage" release
+          cp -RL "$RUNNER_TEMP/out/." "$stage/"
+          archive="release/$name-${TAG#v}-x86_64-linux.tar.gz"
+          tar -C "$RUNNER_TEMP/stage" --owner=0 --group=0 -czf "$archive" "$name-${TAG#v}"
+      - name: Write checksums
+        run: |
+          set -euo pipefail
+          cd release
+          for f in *.tar.gz; do
+            sha256sum "$f" > "$f.sha256"
+          done
+      - name: Sign the artefacts
+        run: |
+          set -euo pipefail
+          cd release
+          for f in *.tar.gz; do
+            nix shell --inputs-from . nixpkgs#cosign --command \
+              cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+          done
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+          else
+            gh release create "$TAG" release/* --verify-tag \
+              --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi

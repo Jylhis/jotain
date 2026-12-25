@@ -1,0 +1,64 @@
+# Jylhis Dark. GENERATED from tokens/*.tokens.json. Do not edit by hand.
+#
+# The mark on bg, with no image assets: every colour is a token. The fonts are names that
+# Plymouth resolves in the initrd. Without IBM Plex Mono there it uses the boot font.
+
+Window.SetBackgroundTopColor(0.043, 0.043, 0.043);
+Window.SetBackgroundBottomColor(0.043, 0.043, 0.043);
+
+# The mark: jy in text-heading, the chevron in primary. 42pt is 56px at 96 dpi.
+jy.image = Image.Text("jy ", 0.969, 0.953, 0.925, 1, "IBM Plex Mono 42");
+chevron.image = Image.Text("❯", 1.000, 0.627, 0.157, 1, "IBM Plex Mono 42");
+jy.sprite = Sprite(jy.image);
+chevron.sprite = Sprite(chevron.image);
+mark.x = Window.GetWidth() / 2 - (jy.image.GetWidth() + chevron.image.GetWidth()) / 2;
+mark.y = Window.GetHeight() / 2 - jy.image.GetHeight();
+jy.sprite.SetPosition(mark.x, mark.y, 1);
+chevron.sprite.SetPosition(mark.x + jy.image.GetWidth(),
+                           mark.y + (jy.image.GetHeight() - chevron.image.GetHeight()) / 2, 1);
+
+# One line of centered text under the mark.
+prompt.sprite = Sprite();
+answer.sprite = Sprite();
+message.sprite = Sprite();
+
+fun show_line(sprite, text, y, red, green, blue) {
+  image = Image.Text(text, red, green, blue, 1, "IBM Plex Mono 12");
+  sprite.SetImage(image);
+  sprite.SetPosition(Window.GetWidth() / 2 - image.GetWidth() / 2, y, 1);
+  sprite.SetOpacity(1);
+}
+prompt.y = Window.GetHeight() / 2 + 48;
+answer.y = prompt.y + 32;
+message.y = Window.GetHeight() - 64;
+
+# The passphrase: the prompt of the system in text-muted, one bullet per character in text.
+fun display_password(text, bullets) {
+  show_line(prompt.sprite, text, prompt.y, 0.639, 0.608, 0.557);
+  line = "›";
+  for (i = 0; i < bullets; i++) line = line + "•";
+  show_line(answer.sprite, line, answer.y, 0.949, 0.929, 0.894);
+}
+Plymouth.SetDisplayPasswordFunction(display_password);
+
+fun display_question(text, entry) {
+  show_line(prompt.sprite, text, prompt.y, 0.639, 0.608, 0.557);
+  show_line(answer.sprite, "› " + entry, answer.y, 0.949, 0.929, 0.894);
+}
+Plymouth.SetDisplayQuestionFunction(display_question);
+
+fun display_normal() {
+  prompt.sprite.SetOpacity(0);
+  answer.sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal);
+
+fun display_message(text) {
+  show_line(message.sprite, text, message.y, 0.949, 0.929, 0.894);
+}
+Plymouth.SetDisplayMessageFunction(display_message);
+
+fun hide_message(text) {
+  message.sprite.SetOpacity(0);
+}
+Plymouth.SetHideMessageFunction(hide_message);

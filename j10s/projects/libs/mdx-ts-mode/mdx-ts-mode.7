@@ -1,0 +1,165 @@
+.\" Assisted-by: Claude Code:claude-sonnet-5-5
+.Dd December 8, 2026
+.Dt MDX-TS-MODE 7
+.Os
+.Sh NAME
+.Nm mdx-ts-mode
+.Nd Emacs tree-sitter major mode for MDX files
+.Sh DESCRIPTION
+.Nm
+is the project of the Emacs package
+.Sy mdx-ts-mode .
+The major mode
+.Ic mdx-ts-mode
+is derived from the built-in
+.Ic markdown-ts-mode
+and shows
+.Dq MDX
+in the mode line.
+It needs Emacs 31.1 and the tree-sitter grammars
+.Sy markdown ,
+.Sy markdown-inline
+and
+.Sy tsx .
+The grammar
+.Sy yaml
+highlights the frontmatter.
+No MDX grammar is needed: the Markdown grammars are the host and the
+.Sy tsx
+grammar is embedded in the MDX parts.
+The package adds no
+.Va auto-mode-alist
+entry.
+.Pp
+Each of these parts gets its own local
+.Sy tsx
+parser, so an unbalanced tag in one part cannot break the next:
+.Bl -bullet
+.It
+a block of JSX that the Markdown grammar reads as an HTML block;
+.It
+a paragraph that starts with
+.Ql import
+or
+.Ql export
+in lower case and parses as
+.Sy tsx
+without an error;
+.It
+a paragraph that starts with
+.Ql <
+or
+.Ql {
+and ends with
+.Ql >
+or
+.Ql } ,
+and parses as
+.Sy tsx
+without an error as one statement,
+which covers a multi-line tag, a tag with an array or object prop, a
+.Ql {/* comment */}
+and an expression on its own line;
+.It
+an inline JSX tag inside prose.
+.El
+.Pp
+A paragraph such as
+.Ql <Term>x</Term> is a term
+or
+.Ql {x} and *prose* {y}
+is not one
+.Sy tsx
+statement and stays Markdown.
+So does a paragraph such as
+.Ql Import *these files* before continuing .
+Those parts use the TSX faces of
+.Ic typescript-ts-mode .
+Everything else is inherited: headings, lists, tables, footnotes, math, fenced
+code blocks, imenu and outline.
+.Pp
+.Ic comment-region
+writes
+.Ql {/* ... */} .
+.Ic fill-paragraph
+leaves JSX and ESM paragraphs as written.
+Inside JSX blocks a line is indented with the TSX rules of
+.Ic typescript-ts-mode ;
+elsewhere the indentation is that of
+.Ic markdown-ts-mode .
+.Pp
+.Ic markdown-ts-mode
+declares
+.Ic markdown-mode
+as an extra parent, so
+.Ic derived-mode-p
+is true for
+.Ql markdown-mode
+in an MDX buffer but
+.Va markdown-mode-hook
+does not run.
+The keys of
+.Ic markdown-mode-map
+do not apply.
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa mdx-ts-mode.el
+The package.
+.It Pa test/mdx-ts-mode-test.el
+The ERT suite.
+It skips without the four grammars.
+.It Pa test/fixtures/sample.mdx
+The sample with every construct the mode handles.
+.It Pa package.nix
+The Nix build, through
+.Pa platform/kit/elisp-lib.nix .
+.El
+.Sh EXAMPLES
+Run the tests and the lints:
+.Bd -literal -offset indent
+just test
+just lint-elisp
+.Ed
+.Pp
+Open
+.Pa .mdx
+files in the mode:
+.Bd -literal -offset indent
+(add-to-list 'auto-mode-alist '("\\\\.mdx\\\\'" . mdx-ts-mode))
+.Ed
+.Sh SEE ALSO
+.Xr emacs 7 ,
+.Xr kit 7
+.Sh CAVEATS
+.Nm
+uses three names of built-in libraries that are not public:
+.Ic typescript-ts-mode--font-lock-settings ,
+.Ic typescript-ts-mode--indent-rules
+and
+.Ic typescript-ts--standalone-parent-p .
+It reads the entries of
+.Va treesit-range-settings
+by position, and the entries of
+.Va treesit-font-lock-settings
+by position too.
+The tests check that the three names exist, that a copy of a font-lock entry
+gets the override slot set to
+.Ql t
+and that the original entry stays unchanged.
+They do not check the layout of the range entries that the parent mode sets.
+An Emacs update that moves a name fails the suite.
+A changed layout may break the highlighting without a failing test.
+.Pp
+An expression in braces in the middle of a prose line is not highlighted: the
+grammars give it no node.
+The mode does not check JSX types; that is the work of the language server.
+.Pp
+A prose line directly under a block tag, with no blank line between them, is
+part of the same HTML block for the Markdown grammar, so the mode reads it as
+.Sy tsx .
+Leave a blank line after the tag.
+.Pp
+An inline tag whose brace expression holds a space, such as
+.Ql <Tag data={a + b} />
+in a prose line, is not an HTML tag for the inline grammar.
+It is not highlighted.

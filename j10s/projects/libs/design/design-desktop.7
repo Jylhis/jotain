@@ -1,0 +1,1036 @@
+.\" Assisted-by: Claude Code:claude-sonnet-5-5
+.\" Assisted-by: Claude Code:claude-opus-5-5
+.Dd December 25, 2026
+.Dt DESIGN-DESKTOP 7
+.Os
+.Sh NAME
+.Nm design-desktop
+.Nd how the Jylhis design system extends to the desktop
+.Sh DESCRIPTION
+This page shows how the Jylhis design system extends from the page to the whole desktop:
+window manager, bar, terminal, editor, launcher, notifications, lock screen and boot.
+The target is a NixOS desktop on Hyprland (marchyo).
+The rules also hold for any other stack.
+Read
+.Xr design-philosophy 7
+first.
+This page translates it.
+.Pp
+The desktop is a timetable board that you work inside.
+Windows are panels on a ground.
+The bar is the departure strip.
+The only red is the thing that needs you now.
+.Pp
+The colour values in this page are restated from the tokens.
+.Xr design 7
+and the token files in
+.Pa projects/libs/design/tokens/
+are authoritative for values.
+.Pp
+Two facts are specific to this repository:
+.Bl -bullet
+.It
+The bar, the launcher and the notifications of marchyo are the Quickshell
+.Sy marchyo-shell .
+The sections about Waybar, walker and mako describe the shape of these parts.
+The same rules apply to the marchyo-shell components.
+.It
+The mode ids stay
+.Ql light
+(Paper) and
+.Ql dark
+(Amber) in the tokens and in the Nix interface.
+Only the names in the text change.
+.El
+.Ss The translation, principle by principle
+Each entry gives the principle, its form on the page and its form on the desktop.
+.Bl -tag -width Ds
+.It Sy Less, but better
+Page: one signal, one radius.
+Desktop: no blur, no shadows and no animations that are not information.
+Use one wallpaper colour.
+.It Sy Super Normal
+Page: native HTML controls.
+Desktop: theme the stock tools; do not replace them.
+Do not add widget dashboards or desktop eye candy.
+.It Sy Swiss grid and rule
+Page: 2px ink rules and a 4px grid.
+Desktop: 2px window borders in ink, gaps on the 4px grid, and a bar ruled off with 2px.
+.It Sy The SBB red
+Page: one primary control per page.
+Desktop: red only for urgency.
+Red marks the urgent window border, the critical notification edge and the record indicator.
+The focused window is ink, not red.
+.It Sy Tufte
+Page: data-ink and direct labels.
+Desktop: every bar module shows a value, with a symbolic icon or a word.
+Do not use icon-only pills or decorative progress rings.
+.It Sy Bloomberg
+Page: Amber mode and keyboard first.
+Desktop: Amber at night.
+Every action has a binding.
+The launcher is the start menu.
+.It Sy Affordance
+Page: bevel on pressable controls.
+Desktop: bevels in GTK buttons and in the workspace keys of the bar.
+Windows and panels stay flat.
+.It Sy Humane warmth
+Page: warm paper and Fira Sans.
+Desktop: a warm paper ground and Fira Sans as the system UI font.
+.It Sy Rationed texture
+Page: one halftone per page.
+Desktop: one halftone per screen.
+Put it on the lock screen or on the wallpaper, not on both.
+.El
+.Ss Two modes by time of day
+Paper is the mode for the day.
+Amber is the mode for the night.
+A sunrise and sunset service, for example darkman, switches the modes at sunrise and sunset for Zürich.
+The design's own Hyprland bindings have no mode toggle.
+Marchyo binds
+.Ql Super Shift L
+to
+.Ql marchyo theme next ,
+which cycles the Jylhis themes, so it overrides the service.
+.Pp
+Every surface ships both modes.
+Nothing is themed for one mode only.
+The mode switch changes colour only.
+Gaps, borders, fonts and sizes stay identical, so a switch never reflows a window.
+.Ss Reading by day and night
+Both modes follow the same split everywhere on the desktop, as in
+.Xr design 7 :
+the frame hue
+.Pq Ql label ,
+ochre by day and amber by night, marks bar labels, the prompt, keys and table heads.
+Content (terminal output, buffer text, notification bodies) is neutral ink or paper-white.
+Blue is a link.
+Green and red are state, always with a word.
+The one primary is SBB red by day and amber by night.
+Panels and windows separate by a tonal step and a 3:1 border, never by tone alone.
+.Pp
+When the OS asks for more contrast (GTK high-contrast,
+.Ql prefers-contrast: more ) ,
+switch to the contrast palettes: every text role at 7:1, borders at 4.5:1, and no halftone on the lock screen.
+Amber turns pure black and white; Paper keeps its warm ground and darkens the inks.
+.Ss Fonts
+.Bl -tag -width Ds
+.It UI and documents: Sy Fira Sans
+The fontconfig
+.Ql sans-serif
+family, and the GTK and Qt interface font, at 11pt.
+.It Terminal, code and data: Sy IBM Plex Mono
+The fontconfig
+.Ql monospace
+family, and the fixed pitch font of the terminal and the editor.
+.It Display: Sy Jost
+Never the system UI.
+Use it only for the lock screen clock, the boot splash title and editor document titles.
+.El
+.Pp
+In the shell (bar, panels, launcher, notifications, OSD), Fira Sans sets titles, prose and
+row names.
+Plex Mono sets the bar, values, labels, keys and the launcher list.
+Jost appears only on the lock screen clock.
+Use weight 500 or 600 for emphasis.
+Never use bold (700).
+.Pp
+Do not use Nerd Font glyphs or any other icon font in UI chrome.
+The icons of the system are stroked SVG files in
+.Pa projects/libs/design/icons/ .
+The bar shows these icons beside their values, as in
+.Sx Bar .
+Where a tool takes only text, use a short word:
+.Ql vol 42 ,
+.Ql bat 81 ,
+.Ql wifi .
+.Pp
+In this repository, one exception applies.
+The BlexMono Nerd Font stays installed only for the terminal and the editor, where tools need its glyphs.
+It is not a UI font.
+.Ss Window manager
+The window manager is Hyprland.
+The settings below give the value in Paper, the value in Amber and the token.
+.Bl -column "Inactive border" "#22201c" "#ffa028" "primary, status-err" -offset indent
+.It Sy Setting Ta Sy Paper Ta Sy Amber Ta Sy Token
+.It Active border Ta Ql #22201c Ta Ql #ffa028 Ta Ql rule
+.It Inactive border Ta Ql #847c6e Ta Ql #786e60 Ta Ql border (3:1)
+.It Urgent Ta Ql #eb0000 Ta Ql #ff6a5a Ta Ql primary , status-err
+.It Border width Ta 2px Ta 2px Ta Ql border-rule
+.It Rounding Ta 2px Ta 2px Ta Ql radius
+.It Gaps in, out Ta 4px, 8px Ta 4px, 8px Ta Ql space-xs , space-sm
+.El
+.Pp
+Do not use blur, drop shadows or dimming of inactive windows.
+The border carries the focus.
+Windows and workspaces slide in for 150 to 250ms with ease-out.
+Do not use fade, zoom or bounce.
+This matches the motion rules in
+.Xr design 7 .
+Layer surfaces (bar panels, launcher, toasts, OSD) move as
+.Sx Surfaces
+says.
+Turn off the compositor layer animation, so that it does not add a second motion.
+.Pp
+The sketch below shows the shape.
+Hyprland 0.57 reads only Lua.
+The shipped
+.Pa platforms/hyprland/jylhis.lua
+holds the full settings, and the generated
+.Pa jylhis-light.lua
+and
+.Pa jylhis-dark.lua
+hold the border colours.
+Load them from
+.Pa hyprland.lua
+with
+.Ql require("jylhis")
+and
+.Ql require("jylhis-<mode>") ,
+then
+.Ql require("jylhis-keys")
+for the keybinds.
+The inactive border keeps its base colour in the contrast palettes.
+The window focus shows in the border colour alone, and the 4.5:1 contrast border sits closer to
+the active one, so it would hide the focus from the readers who ask for contrast.
+The hyprland check loads every file with the pinned Hyprland package, which exists on Linux only.
+.Bd -literal -offset indent
+hl.config({
+  general = {
+    gaps_in = 4, gaps_out = 8, border_size = 2,
+    col = {
+      active_border   = "rgba(22201cff)",
+      inactive_border = "rgba(847c6eff)",
+    },
+  },
+  decoration = {
+    rounding = 2,
+    dim_inactive = false,
+    blur = { enabled = false },
+    shadow = { enabled = false },
+  },
+})
+hl.curve("jylhis-out", { type = "bezier", points = { { 0.2, 0.8 }, { 0.2, 1 } } })
+hl.animation({ leaf = "windows", enabled = true, speed = 2, bezier = "jylhis-out", style = "slide" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 2, bezier = "jylhis-out", style = "slide" })
+hl.animation({ leaf = "fade", enabled = false })
+hl.animation({ leaf = "layers", enabled = false })
+.Ed
+.Ss Bar
+The bar is the departure strip.
+It is a full-width band on
+.Ql bg-subtle ,
+.Ql desktop.bar-height
+(32px) high, ruled off from the desktop with a 2px
+.Ql rule
+line.
+It uses Plex Mono at the
+.Ql data
+size.
+Each module shows its value, with a symbolic icon or a short word in front of it.
+.Bl -bullet
+.It
+Workspaces are keys.
+The active workspace uses the pressed bevel.
+The others are flat numbers.
+Do not use coloured pills.
+.It
+Modules read like a timetable row: the date and time, then icon and value pairs.
+Tabular figures keep the values still.
+.It
+The clock is text.
+It has no icon.
+.El
+.Pp
+.Sy Icons in the bar .
+The bar uses the symbolic stroked icons in
+.Pa projects/libs/design/icons/ ,
+drawn on the design grid at 16px and recoloured to the colour of their module.
+An icon that reports a quantity stands beside its value.
+An icon without a value is allowed only for a state that the icon itself shows (mute, the mode)
+or for a module that only opens a panel.
+A count of 0 shows the icon alone.
+A count above 99 shows
+.Ql 99+
+in the counted modules (bell, bluetooth, upd, ntf), in tabular figures, so the module width stays
+fixed.
+Icon fonts stay banned, Nerd Font glyphs included.
+A module with no icon in the set uses its word.
+Where a tool takes only text, every module uses its word.
+.Bl -tag -width "bluetooth" -offset indent
+.It Li volume
+Output volume in percent.
+Word:
+.Ql vol 42 .
+.It Li mute
+The output is muted.
+It replaces
+.Li volume
+and has no value.
+Word:
+.Ql mute .
+.It Li bluetooth
+Number of connected devices.
+Word:
+.Ql bt 2 .
+.It Li wifi
+Signal strength in percent.
+The panel shows the network name.
+Word:
+.Ql wifi 70 .
+A wired link uses the word
+.Ql eth .
+.It Li battery
+Charge in percent.
+Word:
+.Ql bat 81 .
+.It Li cpu
+Processor load in percent.
+Word:
+.Ql cpu 12 .
+.It Li bell
+Number of unread notifications.
+With do not disturb on, the word
+.Ql dnd
+stands beside it.
+Word:
+.Ql ntf 3 .
+.It Li sliders
+Opens the control centre.
+It has no value.
+Word:
+.Ql ctl .
+.It Li gauge
+Power profile, as a word:
+.Ql save ,
+.Ql bal
+or
+.Ql perf .
+Word:
+.Ql pwr bal .
+.It Li clock
+Number of pending reminders.
+Word:
+.Ql rem 2 .
+.It Li sun , moon
+The mode, Paper or Amber.
+The icon is the value.
+Word:
+.Ql day
+or
+.Ql night .
+.El
+.Pp
+Modules without an icon use their word:
+.Ql mic ,
+.Ql mem 41 ,
+.Ql dsk 73 ,
+.Ql upd 4 ,
+.Ql kbd fi ,
+.Ql vpn
+and
+.Ql rec .
+The shell adds
+.Ql fail 2
+(failed units),
+.Ql awake
+(sleep inhibited),
+.Ql warm
+(night light on),
+.Ql dict
+(dictation),
+.Ql cam
+(camera in use),
+.Ql rmt
+(remote session)
+and, as the fault word of the network,
+.Ql limited .
+A module that reports a transient condition
+(vpn, rec, cam, rmt, awake, warm, dict, fail)
+is present only while the condition holds.
+A persistent module is a documented module, not an app icon.
+.Pp
+.Sy Module states .
+A module has one of four states.
+Colour changes ease over
+.Ql motion.fast
+(150ms).
+.Bl -tag -width "normal" -offset indent
+.It normal
+Icon and value in
+.Ql text .
+A word in front of a value is
+.Ql label .
+.It active
+A module whose panel is open, or a toggle that is on, shows its icon or word in
+.Ql label .
+A module that is a key, for example a workspace, uses the pressed bevel instead.
+.It fault
+Icon and value take the status colour, and a word names the fault.
+A battery under 15% shows
+.Ql low
+in
+.Ql status-warn .
+A battery under 5% shows
+.Ql low
+in
+.Ql status-err .
+No network shows
+.Ql offline
+in
+.Ql status-warn .
+A wireless peripheral (mouse, keyboard, headset) with a low battery shows
+.Ql bat
+and its charge.
+Hue alone never carries a fault.
+.It rec
+Recording or screen sharing shows one
+.Ql primary
+dot and the word
+.Ql rec .
+This is the only
+.Ql primary
+in the bar.
+A fault may add
+.Ql status-err .
+.El
+.Ss Surfaces
+A surface is anything that opens over the work: a bar panel, a menu, a popover, the launcher,
+a toast, a tooltip or the OSD.
+.Bl -tag -width Ds
+.It Sy Elevation
+A surface steps up to the
+.Ql surface-raised
+ground and draws a 2px
+.Ql rule
+border.
+Its ground is opaque.
+.Ql shadow-float
+is for the page only.
+On the desktop, a surface has no shadow, no blur and no scrim, and it never dims the windows
+behind it.
+.It Sy Attached sheet
+A bar panel hangs from the bar as a sheet.
+Its top margin is 0.
+It has no top border, because the bar rule is its top edge.
+The other three sides have a 2px
+.Ql rule .
+The ground is
+.Ql surface-raised .
+The sheet aligns under the module that opened it and stays inside the screen.
+Its width is
+.Ql desktop.panel-width-sm ,
+.Ql md
+or
+.Ql lg .
+.It Sy Floating card
+The launcher and the toasts are framed cards:
+.Ql surface-raised ,
+a 2px
+.Ql rule
+on four sides and 2px corners.
+They do not touch the bar.
+.It Sy Corners
+There is one corner,
+.Ql radius
+(2px), on every surface.
+.Ql radius.none
+is only for a corner where a surface meets the bar rule: the two top corners of an attached
+sheet.
+The two free corners of the sheet keep 2px.
+Nothing is a pill.
+.It Sy Motion
+Surfaces follow
+.Sy Surface motion
+in
+.Xr design 7 .
+A bar panel extends down from the bar rule.
+A clip edge travels down from the rule, and the content translates the last 8px
+.Pq Ql space-sm .
+It enters in
+.Ql motion.surface-enter
+(250ms) and leaves in
+.Ql motion.surface-exit
+(150ms).
+A toast extends from the right edge of the screen in the same times.
+The launcher and menus open and close at once.
+An interrupted motion retargets from its current state.
+A surface never fades, scales or bounces.
+Keyboard focus and the input region are live on the first frame of the open.
+On close, the surface releases input when the motion starts.
+Under reduced motion, every surface lands in its final state.
+.It Sy Tooltip
+A tooltip appears after
+.Ql desktop.tooltip-delay
+(500ms) of hover.
+It appears at once and leaves at once when the pointer leaves.
+It never fades.
+It is a small framed card: one line of Fira Sans at the
+.Ql small
+size, and the key binding in Plex Mono if the action has one.
+The tooltip of a bar module spells out its word:
+.Ql bt
+shows
+.Qq bluetooth .
+Each bar module carries its spelled-out word as its accessible name.
+It shows the same tooltip on keyboard focus as on hover.
+.It Sy OSD
+The OSD reports a value that a key changed: volume, brightness, a toggle.
+It is a framed card,
+.Ql desktop.osd-width
+wide, with a word, a meter and the value.
+It extends from its screen edge in
+.Ql motion.surface-enter
+and leaves in
+.Ql motion.surface-exit .
+A value change inside an open OSD is instant.
+.El
+.Ss Rows and controls
+.Bl -tag -width Ds
+.It Sy List row
+A row is one
+.Ql cell-h
+of the density high.
+The selected row is
+.Ql selection-bg
+behind a 3px
+.Ql border-marker
+in
+.Ql text
+on the left.
+The text stays
+.Ql text .
+The pointer moves the selection; there is no separate hover style.
+.It Sy Focus
+The focus ring is 2px
+.Ql focus-ring ,
+for focus only.
+It shows only when focus comes from the keyboard.
+Rows do not take the ring: the marker shows the selected row.
+.It Sy Slider
+A recessed rectangular track with a fill in
+.Ql rule
+up to the thumb.
+The thumb is a bevelled square key with 2px corners.
+The value stands beside it in Plex Mono.
+This is
+.Ql .ds-slider .
+.It Sy Toggle
+The shape of
+.Ql .ds-switch :
+a recessed rectangular track and a bevelled square thumb.
+On is the thumb at the end and a track in
+.Ql rule ,
+so the state survives grayscale.
+.It Sy Meter
+A read-only level (battery, disk, OSD) is a flat rectangular track on
+.Ql bg-subtle
+with a hairline border and a fill in
+.Ql rule .
+This is
+.Ql .ds-progress .
+A fault takes the status colour with the word.
+.El
+.Pp
+Nothing is a pill, a ring or a round thumb.
+.Ss Size, density and geometry
+.Ql fontScale
+multiplies the rem base.
+Type and every size in rem follow it.
+Lines (borders, the corner, the marker) stay in px.
+Density changes boxes only: cell height, control height and the spacing steps below
+.Ql lg .
+It never changes type size.
+.Ql desktop.bar-height
+is a minimum; the bar grows when
+.Ql fontScale
+makes the data line taller.
+.Pp
+The
+.Ql desktop
+token group holds the shell geometry.
+Write the token, never the number.
+.Bl -tag -width "'launcher-width'" -offset indent
+.It Ql bar-height
+32px, the compact cell height.
+.It Ql panel-width-sm
+20rem.
+.It Ql panel-width-md
+24rem.
+.It Ql panel-width-lg
+30rem.
+.It Ql launcher-width
+40rem.
+.It Ql picker-width
+60rem, the image picker of themes and backgrounds.
+.It Ql launcher-rows
+8 visible rows.
+.It Ql toast-width
+24rem.
+.It Ql toast-timeout
+6000ms.
+.It Ql toast-max
+5 visible toasts.
+.It Ql osd-width
+12rem.
+.It Ql tooltip-delay
+500ms.
+.El
+.Ss Terminal
+The terminal uses these colours:
+.Ql bg
+for the ground,
+.Ql text
+for the text,
+.Ql primary
+for the cursor (red by day, amber by night) and
+.Ql selection-bg
+for the selection.
+.Pp
+The 16 ANSI slots, their aliases and the base16 roles are in
+.Xr design-terminal 7 .
+Consumers use base07 as ANSI 15.
+The per-mode base16 hex values are in the generated
+.Pa platforms/base16/jylhis-<mode>.yaml .
+Slot 11 is
+.Ql primary
+in Amber only.
+In Paper it is a dark yellow, so tools that colour by ANSI name never paint red where they mean
+yellow.
+.Pp
+Prompts follow the command line rules in
+.Xr design-terminal 7 .
+A prompt is plain and has one line.
+It shows the directory and the git branch.
+It uses colour for status only on failure
+.Pq Ql ✗ 1
+in slot 1.
+It has no powerline arrows.
+.Pp
+Base16 has no slot for the signal.
+Set
+.Ql primary
+separately where a tool exposes an accent.
+Leave it unset where it would spread red.
+.Ss Editor
+The editor is Emacs.
+The syntax roles are already hues of Modus Operandi and Modus Vivendi.
+Paper starts from
+.Ql modus-operandi-tinted
+and overrides its background, foreground, region and mode-line faces with the tokens.
+Amber starts from
+.Ql modus-vivendi-tinted
+the same way: the paper-white
+.Ql text
+as the default foreground, the syntax hues of Vivendi,
+.Ql label
+amber for the mode line rule, prompts, minibuffer labels and the cursor, and blue underlined links.
+.Bl -bullet
+.It
+The default face is Plex Mono.
+The
+.Ql variable-pitch
+face is Fira Sans for prose buffers.
+Org and Markdown document titles use Jost.
+Headings below the title use Fira Sans at weight 600.
+.It
+The mode line is the bar in miniature.
+It uses
+.Ql bg-subtle ,
+a 2px
+.Ql rule
+line above, mono type and text only.
+It has no icons and no powerline separators.
+Inactive mode lines use
+.Ql text-muted .
+.It
+The cursor is
+.Ql primary
+and the region is
+.Ql selection-bg .
+Line numbers use
+.Ql text-muted .
+The current line number uses
+.Ql text .
+.It
+Errors and warnings use the status colours.
+The echo area shows the word, in errno style.
+.El
+.Ss Launcher
+The upstream design names walker for the launcher, but no walker target is generated.
+The launcher theme that the generator writes is for rofi.
+In this repository, the launcher is part of marchyo-shell.
+The same shape applies.
+.Bl -bullet
+.It
+The launcher is one framed card,
+.Ql desktop.launcher-width
+wide, with
+.Ql desktop.launcher-rows
+visible rows.
+.It
+The card uses
+.Ql surface-raised ,
+a 2px
+.Ql rule
+border, 2px corners and Plex Mono at the
+.Ql data
+size.
+It opens and closes at once.
+.It
+The prompt line uses the recessed field bevel.
+.It
+The selected row is
+.Ql selection-bg
+behind a 3px
+.Ql border-marker
+on the left, as in
+.Sx Rows and controls .
+.It
+The list has no icons, unless an icon separates two apps with the same name.
+.El
+.Ss Notifications
+A notification reports; it never asks.
+When a task needs a decision, open a window instead.
+The upstream design names mako.
+In this repository, marchyo-shell shows the notifications.
+.Bl -bullet
+.It
+The ground is
+.Ql surface-raised
+and the foreground is
+.Ql text .
+The border is a 2px
+.Ql rule
+line and the corners are 2px.
+The body uses Fira Sans.
+The app name is a mono label.
+.It
+Status comes first: icon, word and fact, for example
+.Ql error E500: build failed .
+A critical notification gets the
+.Ql status-err
+border and stays until the user dismisses it.
+A normal notification times out after
+.Ql desktop.toast-timeout
+(6 seconds).
+It pauses the timeout while it is hovered or focused, and stays in the notification list after
+it times out.
+.It
+A notification is removed when the condition it reports has cleared.
+A critical battery warning, for example, leaves when the charger is plugged in.
+.It
+Activating a notification focuses the window or opens the place that it refers to, and closes
+the notification.
+A notification with no target just closes.
+.It
+A notification or toast never takes keyboard focus or input from the window in use.
+.It
+While a window is fullscreen or the screen is shared, normal notifications are held and shown
+afterwards.
+Critical ones still show, and the bar keeps the count and the
+.Ql dnd
+word.
+.It
+Notifications stack at the top right,
+.Ql desktop.toast-width
+wide.
+At most
+.Ql desktop.toast-max
+(five) are visible.
+They have no shadow.
+The border separates them.
+.El
+.Ss Lock screen, greeter and boot
+These parts are the cover pages of the desktop.
+They are the one place where Jost and the halftone appear at large scale.
+.Bl -tag -width Ds
+.It Sy Lock screen
+A halftone field on
+.Ql surface
+covers the screen.
+A plain
+.Ql bg
+panel in the middle holds the clock in Jost, at the
+.Ql display
+size or larger, with tabular figures.
+The date uses Plex Mono.
+The password field uses the recessed bevel.
+A wrong password shows
+.Ql error E401: wrong passphrase
+in
+.Ql status-err ,
+with the word.
+While the session is locked, a notification shows only its app name and a status word, as in
+.Ql mail
+and
+.Ql info ,
+with no title or body.
+The full notification appears after unlock.
+.It Sy Greeter
+The same panel without the halftone.
+The lock screen already uses the halftone, and the user sees the two in sequence.
+.It Sy Boot splash
+The splash is Plymouth.
+It shows
+.Ql bg
+and the mark
+.Ql jy ❯
+centred at 56px, and nothing else until the system asks for a passphrase.
+The prompt then appears under the mark in
+.Ql text-muted ,
+with one bullet for each character typed in
+.Ql text .
+A boot message takes the last line of the screen.
+A progress line, if any, is a 2px
+.Ql rule
+that extends.
+.El
+.Ss Wallpaper
+The wallpaper is a flat
+.Ql bg
+that changes with the mode.
+The lock screen carries the halftone of the desktop, so the wallpaper never does.
+Do not use photographs, gradients or illustrations.
+This matches the rules in
+.Xr design 7 .
+.Ss GTK, Qt and libadwaita
+Theme what you can theme and accept the rest.
+.Bl -bullet
+.It
+GTK3 and Qt (through Kvantum or qt5ct and qt6ct) can carry the full system.
+Use the tokens as colours, Fira Sans, a 2px radius, bevelled buttons, recessed fields and flat panels.
+.It
+Libadwaita applications get colour only.
+Set the tokens as their named colours.
+Leave their rounding and layout as shipped.
+.It
+Do not override radius or widget shapes in
+.Pa gtk.css .
+These overrides break on updates.
+A consistent palette across all apps matters more than identical corners.
+.It
+The generated sheet draws the focus ring on buttons, switches, check and radio buttons, text views and,
+inside the row, on list rows.
+It uses
+.Ql focus-ring
+at 2px, and at 3px in the contrast sheets.
+Entries and the other widgets keep the ring of the toolkit theme, which takes the accent colour.
+.It
+Do not set
+.Ql -gtk-icon-style .
+Symbolic icons take the text colour only while GTK may pick the symbolic variant.
+.It
+Where you have a choice, prefer keyboard-driven, text-first apps.
+.El
+.Ss Cursor, icons and sound
+.Bl -tag -width Ds
+.It Sy Cursor
+A plain black and white arrow, for example Adwaita.
+Do not use coloured or animated cursors.
+.It Sy Icons
+Leave app icons as shipped.
+In system chrome (bar, notifications, menus), use symbolic monochrome icons where the toolkit asks for icons.
+When you draw your own, use the grid of the design system.
+.It Sy Sound
+Sound is off by default.
+When you use sound, use one short dry click for actions and one low tone for errors.
+Do not use melodies.
+A sound never carries information alone.
+Every click or error tone has a matching toast, OSD word or bar word.
+.El
+.Ss Keyboard
+Every focusable element shows the focus ring when focus comes from the keyboard.
+Shortcuts are written where they are used.
+.Bl -column "Palette, launcher" "Ctrl Shift L" "M-x jylhis-toggle-theme" "Super D" -offset indent
+.It Sy Action Ta Sy Web Ta Sy Emacs Ta Sy Hyprland
+.It Palette, launcher Ta Ctrl K Ta M-x Ta Super D
+.It Search Ta / or Ctrl / Ta C-s Ta none
+.It Cancel Ta Esc Ta C-g Ta Esc
+.It Toggle mode Ta Ctrl Shift L Ta M-x jylhis-toggle-theme Ta none (Marchyo: Super Shift L)
+.El
+.Ss Implementation
+One source feeds many targets.
+The design tokens in
+.Pa projects/libs/design/tokens/
+are the only source.
+The generators in
+.Pa projects/libs/design/scripts/
+write each target:
+Hyprland, bar CSS, terminal, base16, Emacs theme, launcher, notifications, GTK CSS and Plymouth.
+One Nix reader,
+.Pa projects/libs/design/nix/palette.nix ,
+gives the palette to the NixOS and Home Manager modules.
+Stylix reads the generated base16 YAML,
+.Pa platforms/base16/jylhis-<mode>.yaml ,
+through
+.Pa nix/system-stylix-module.nix .
+.Pp
+Before a change ships, regenerate the targets and validate the contrast.
+The commands are in section
+.Dq Changing a token
+of
+.Xr design 7 .
+.Ss Checklist for a new surface
+.Bl -enum
+.It
+Map every colour of the surface to a token role, never to a hex value.
+If no role fits, the surface asks for something that the system does not do.
+.It
+Ship Paper and Amber together.
+.It
+Check text at 4.5:1 (body text at 7:1).
+Check control edges and focus at 3:1.
+Measure against the grounds of the surface.
+.It
+Count the red.
+The signal red means urgency only, and once.
+An error or destructive label has a red of its own.
+.It
+Raised means pressable.
+Everything else is flat.
+.It
+Do not use blur, shadow, gradient, emoji or icon font.
+.It
+Give every action a key binding.
+Show the binding somewhere.
+.It
+Use texture at most once per screen.
+.El
+.Ss Decisions of 2026-10-29
+Each entry gives the question, the decision and the reason.
+.Bl -tag -width Ds
+.It Sy Bar position
+Top.
+The departure board is above the work.
+It mirrors the header rule of the page.
+.It Sy Halftone on the desktop
+Lock screen only.
+The wallpaper is a flat
+.Ql bg .
+One texture per screen, seen when the session is not in use.
+.It Sy Launcher
+Walker upstream.
+Its GTK4 CSS maps straight to the tokens, and its built-in modules cover apps, windows, calculator and clipboard.
+In this repository, marchyo-shell provides the launcher.
+.It Sy Amber switch
+Sunset and sunrise for Zürich.
+The design's toggle binding was removed later.
+Marchyo binds Super Shift L to cycle the theme.
+It follows daylight through the year instead of a fixed clock.
+.It Sy GTK4 and libadwaita
+Recolour only.
+Tokens are the libadwaita colours.
+Rounding and layout stay as shipped.
+There are no fragile CSS overrides.
+.It Sy Focused window border
+Ink.
+Red is for urgency only.
+This is strict clock logic: red is for what needs you now.
+.El
+.Ss Decisions of 2026-11-09
+Each entry gives the question, the decision and the reason.
+.Bl -tag -width Ds
+.It Sy Surface motion
+Extend from the anchor: clip and an 8px translate, 250ms in, 150ms out, retarget on interrupt.
+Launcher, menus and OSD value changes are instant.
+A surface shows where it comes from, and frequent keyboard surfaces never make you wait.
+.It Sy Bar vocabulary
+Symbolic stroked SVG icons from
+.Pa projects/libs/design/icons/ ,
+each with its value.
+Words stay the fallback, and icon fonts stay banned.
+The icons scan faster than words in a dense row.
+.It Sy Bar panels
+Attached sheets flush to the bar rule, with square corners at the bar and 2px free corners.
+Launcher and toasts stay floating cards.
+A panel reads as part of the bar, flat and without a shadow.
+.It Sy Shell type
+Fira Sans for the interface, Plex Mono for the bar, data and labels, Jost for the lock clock
+only.
+Weights 500 and 600, never bold.
+.It Sy Selection and focus
+Selected row:
+.Ql selection-bg
+and the 3px marker.
+The focus ring is for keyboard focus only.
+One highlight idiom for selection, a separate one for focus.
+.El
+.Ss Decisions of 2026-11-19
+The owner confirmed these rulings that agents made while building the shell, and recorded the
+design choices D1 to D5 that were open.
+.Bl -tag -width Ds
+.It Sy Confirmed rulings
+Toasts enter from the right edge.
+The bar words
+.Ql ntf ,
+.Ql ctl ,
+.Ql pwr bal ,
+.Ql rem ,
+.Ql fail ,
+.Ql awake ,
+.Ql warm ,
+.Ql dict ,
+.Ql cam ,
+.Ql rmt
+and
+.Ql limited
+are in the table of
+.Sx Bar .
+The codes are E507, E400 and W429, and the prefix W marks a warning.
+A stack shows five toasts.
+The Home and End keys stay bound as the shell binds them.
+A key combination is written with its modifiers as words, for example
+.Ql Super Shift Q .
+The launcher prompt has no focus ring.
+The halftone colour is fixed to amber and ink.
+Super Ctrl J opens the keys panel.
+The screenshot hint reads
+.Ql Super S .
+Frecency has a half-life of 14 days over 200 apps.
+.It Sy Low peripheral battery
+The fault word is
+.Ql bat .
+.It Sy \&D1 Panel motion
+Panels extend from the bar edge: 250ms open, 150ms close.
+.It Sy D2 Bar vocabulary
+Stroked SVG icons plus values on the bar.
+.It Sy D3 Bar panels
+Panels are a sheet on the bar.
+.It Sy D4 Fonts
+Fira Sans, IBM Plex Mono and Jost.
+.It Sy D5 Selected row
+Shown in colour with a 3px marker.
+.El
+.Sh FILES
+.Bl -tag -width Ds -compact
+.It Pa platforms/hyprland/jylhis.lua
+the window settings, for Hyprland 0.57 and later.
+.It Pa platforms/hyprland/jylhis-keys.lua
+the keybinds and window rules.
+.It Pa platforms/hyprland/jylhis-<mode>.lua
+the border and background colours, generated.
+.It Pa platforms/plymouth/jylhis-<mode>/
+the boot splash, generated, for
+.Pa /usr/share/plymouth/themes/
+or
+.Ql boot.plymouth.themePackages .
+.It Pa platforms/ghostty/jylhis-<mode>
+the Ghostty themes, generated.
+.It Pa nix/ghostty.nix
+wraps Ghostty with the themes and rewrites four files to run the wrapper:
+.Pa share/dbus-1/services/com.mitchellh.ghostty.service ,
+.Pa share/systemd/user/app-com.mitchellh.ghostty.service ,
+.Pa share/applications/com.mitchellh.ghostty.desktop
+and
+.Pa share/kio/servicemenus/com.mitchellh.ghostty.desktop .
+.It Pa platforms/kvantum/Jylhis<Mode>/Jylhis<Mode>.kvconfig
+the Kvantum themes.
+.It Pa platforms/kvantum/qt5ct.conf.fragment
+the qt5ct and qt6ct fonts and style, which select Kvantum.
+.El
+.Sh SEE ALSO
+.Xr design 7 ,
+.Xr design-philosophy 7 ,
+.Xr design-terminal 7 ,
+.Xr j10s-doctrine 7

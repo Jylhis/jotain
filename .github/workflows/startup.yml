@@ -1,0 +1,51 @@
+name: startup
+# Carried into the public repository by the publish export (emacs-release-plan(7), EM9).
+# Builds the distribution from this checkout and starts it in batch mode. It needs no secrets.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: startup-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  startup:
+    name: build and start in batch mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Nix
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSfL https://nixos.org/nix/install -o "$RUNNER_TEMP/nix-install"
+          sh "$RUNNER_TEMP/nix-install" --daemon --yes
+          {
+            echo "/nix/var/nix/profiles/default/bin"
+          } >> "$GITHUB_PATH"
+      - name: Build the distribution
+        run: nix-build --out-link "$RUNNER_TEMP/emacs"
+      - name: Start it in batch mode
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"
+          # --batch implies -q, so load the init files the way nix/checks.nix config-startup does.
+          "$RUNNER_TEMP/emacs/bin/emacs" --batch \
+            --eval "(setq user-emacs-directory (file-name-as-directory \"$PWD\"))" \
+            -l "$PWD/early-init.el" \
+            --eval '(package-activate-all)' \
+            --eval '(setq use-package-always-ensure nil)' \
+            -l "$PWD/init.el" \
+            --eval '(unless (featurep (quote init)) (kill-emacs 1))' \
+            --eval '(message "emacs-config: batch startup complete")' 2>&1 | tee "$RUNNER_TEMP/startup.log"
+          if grep -qE "Error \(use-package\)|failed to define function|Error loading autoloads" \
+            "$RUNNER_TEMP/startup.log"; then
+            echo "the configuration reported an error during startup" >&2
+            exit 1
+          fi

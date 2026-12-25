@@ -1,27 +1,47 @@
 ;;; init-org.el --- Org mode and friends -*- lexical-binding: t; -*-
 
+;; Copyright (C) 2026 Markus Jylhänkangas
+
+;; This file is not part of GNU Emacs.
+
+;; This program is free software; you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;; This program is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 ;;; Commentary:
 
 ;; Org gets its own file: it is a whole writing, agenda and literate-
 ;; programming environment.  Babel is configured as a notebook: a curated
 ;; language set, a trust-aware evaluation prompt, and a `C-c b' prefix for
-;; the run/restart/clear loop.  See docs/notebooks.org.
+;; the run/restart/clear loop.  See docs/usage/notebooks.mdx.
 
 ;;; Code:
 
 (require 'seq)
 
 ;; Defined in init-writing.el, which init.el loads before this file.
-(defvar jotain-notes-directory)
+(defvar my-notes-directory)
 
 (declare-function project-current "project" (&optional maybe-prompt directory))
 (declare-function project-root "project" (project))
 
+;;; @doc Built-in Org: outline, agenda, capture, literate programming.
+;;; Notes, agenda and capture all live under `my-notes-directory`.
+;;; C-c a agenda, C-c c capture, C-c l store link.
 (use-package org
   :ensure nil
   :commands (org-mode org-capture org-agenda)
   :preface
-  (defun jotain-org--disable-visual-wrap-prefix ()
+  (defun my-org--disable-visual-wrap-prefix ()
     "Turn off `visual-wrap-prefix-mode' in Org buffers.
 init-writing.el enables it in `text-mode', which Org derives from.  But
 `org-indent-mode' (`org-startup-indented') writes the same
@@ -34,11 +54,11 @@ stays on, and org-indent supplies the wrap prefix."
   (("C-c a" . org-agenda)
    ("C-c c" . org-capture)
    ("C-c l" . org-store-link))
-  :hook (org-mode . jotain-org--disable-visual-wrap-prefix)
+  :hook (org-mode . my-org--disable-visual-wrap-prefix)
   :custom
   ;; The shared notes root, so capture and org-roam land next to denote
   ;; notes.
-  (org-directory               jotain-notes-directory)
+  (org-directory               my-notes-directory)
   (org-agenda-files            (list org-directory))
   (org-default-notes-file      (expand-file-name "inbox.org" org-directory))
   (org-startup-indented        t)
@@ -49,6 +69,7 @@ stays on, and org-indent supplies the wrap prefix."
   (org-return-follows-link     t)
   (org-fold-catch-invisible-edits 'show-and-error)
   :config
+  ;; Keep all capture templates here.
   (setopt org-capture-templates
         '(("t" "Todo" entry
            (file+headline org-default-notes-file "Tasks")
@@ -57,7 +78,10 @@ stays on, and org-indent supplies the wrap prefix."
            (file+headline org-default-notes-file "Notes")
            "* %?\n  %U"))))
 
-;;;; Org Babel
+;;; Org Babel — the notebook half of Org
+;;
+;; A Jupyter-style loop: `C-c C-c' a block, keep state in a `:session',
+;; get plots inline, tangle to real source files.
 
 ;; Declared, not required: loading Org at compile time would defeat the
 ;; deferral.
@@ -73,7 +97,7 @@ stays on, and org-indent supplies the wrap prefix."
 ;; A plain `defvar' in ob-python, so `:config' sets it with `setq'.
 (defvar org-babel-default-header-args:python)
 
-(defconst jotain-org-babel-languages
+(defconst my-org-babel-languages
   '(emacs-lisp org
     shell eshell
     python C R haskell js css
@@ -87,7 +111,7 @@ dialect Org knows.  Enabling a language does not provide its
 interpreter: that comes from the project's environment, like the LSP
 servers in `init-prog'.")
 
-(defun jotain-org-babel-trusted-p ()
+(defun my-org-babel-trusted-p ()
   "Return non-nil when the current buffer is an Org file we consider ours.
 That is, it lives under `org-directory' or inside a project.  Anything
 else (a download, a mail attachment) is untrusted, because evaluating
@@ -99,14 +123,14 @@ a source block runs arbitrary code with the user's privileges."
           (when-let* ((project (project-current nil (file-name-directory file))))
             (file-in-directory-p file (project-root project)))))))
 
-(defun jotain-org-babel-confirm-evaluate (_lang _body)
+(defun my-org-babel-confirm-evaluate (_lang _body)
   "Decide whether to prompt before evaluating a source block.
 Value for `org-confirm-babel-evaluate', which passes the block's
 language and body and prompts on non-nil.  Both are ignored: only
-where the file lives matters (`jotain-org-babel-trusted-p')."
-  (not (jotain-org-babel-trusted-p)))
+where the file lives matters (`my-org-babel-trusted-p')."
+  (not (my-org-babel-trusted-p)))
 
-(defun jotain-org-babel-redisplay-images ()
+(defun my-org-babel-redisplay-images ()
   "Refresh inline images after a source block runs.
 So a block that writes a plot to `:file' shows the new image.
 Errors are demoted: a cosmetic refresh must not abort a block."
@@ -114,7 +138,7 @@ Errors are demoted: a cosmetic refresh must not abort a block."
     (with-demoted-errors "Inline image refresh failed: %S"
       (org-link-preview-region))))
 
-(defun jotain-org-babel-restart-session-and-execute-buffer ()
+(defun my-org-babel-restart-session-and-execute-buffer ()
   "Kill the session of the block at point, then re-run the whole buffer.
 A notebook's \"restart kernel and run all\".  Without a `:session'
 this is just `org-babel-execute-buffer'."
@@ -127,6 +151,13 @@ this is just `org-babel-execute-buffer'."
       (kill-buffer buffer)))
   (org-babel-execute-buffer))
 
+;;; @doc Org Babel, configured as a notebook. Enables a curated set of
+;;; Org-provided languages (`my-org-babel-languages`). The evaluation
+;;; prompt only appears for files outside your notes and projects. Inline
+;;; images refresh after every run. `C-c b` prefix in Org buffers: `b` run
+;;; buffer, `e` run subtree, `r` restart session and run buffer, `s`
+;;; switch to session, `k` clear results, `t` tangle. Export never
+;;; re-evaluates blocks (`:eval never-export`).
 (use-package ob-core
   :ensure nil
   :after org
@@ -134,13 +165,13 @@ this is just `org-babel-execute-buffer'."
   (:map org-mode-map
         ("C-c b b" . org-babel-execute-buffer)
         ("C-c b e" . org-babel-execute-subtree)
-        ("C-c b r" . jotain-org-babel-restart-session-and-execute-buffer)
+        ("C-c b r" . my-org-babel-restart-session-and-execute-buffer)
         ("C-c b s" . org-babel-switch-to-session)
         ("C-c b k" . org-babel-remove-result-one-or-many)
         ("C-c b t" . org-babel-tangle))
-  :hook (org-babel-after-execute . jotain-org-babel-redisplay-images)
+  :hook (org-babel-after-execute . my-org-babel-redisplay-images)
   :custom
-  (org-confirm-babel-evaluate #'jotain-org-babel-confirm-evaluate)
+  (org-confirm-babel-evaluate #'my-org-babel-confirm-evaluate)
   ;; Org's defaults plus `:exports both' and `:eval never-export', so
   ;; export publishes the code and the results already in the buffer.
   (org-babel-default-header-args
@@ -152,25 +183,31 @@ this is just `org-babel-execute-buffer'."
      (:noweb   . "no")
      (:hlines  . "no")
      (:tangle  . "no")))
+  ;; Show `:file' plots, capped at 600px wide.
   (org-startup-with-inline-images t)
   (org-image-actual-width '(600))
   :config
   (setopt org-babel-load-languages
-          (mapcar (lambda (lang) (cons lang t)) jotain-org-babel-languages))
+          (mapcar (lambda (lang) (cons lang t)) my-org-babel-languages))
   ;; Org's Python default, `:results value', shows nothing for the
   ;; print-style code a notebook invites; capture stdout instead.
   (setq org-babel-default-header-args:python '((:results . "output replace"))))
 
+;;; @doc Built-in source-block editing (`C-c '`). Edits open in the
+;;; current window, and indentation is preserved exactly: re-indenting
+;;; would corrupt Python blocks, where whitespace is syntax.
 (use-package org-src
   :ensure nil
   :after org
   :custom
-  ;; Re-indenting would corrupt Python blocks, where whitespace is syntax.
   (org-src-preserve-indentation t)
   (org-edit-src-content-indentation 0)
   (org-src-window-setup 'current-window)
   (org-src-ask-before-returning-to-edit-buffer nil))
 
+;;; @doc Built-in `<KEY TAB' block expansion, with extra source-block
+;;; keys: `<py', `<sh', `<el', `<sql', `<dot' (Graphviz to a file) and
+;;; `<jp' (Python with a session, for notebook-style work).
 (use-package org-tempo
   :ensure nil
   :after org
@@ -185,6 +222,8 @@ this is just `org-babel-execute-buffer'."
                             org-structure-template-alist)
                     (lambda (a b) (equal (car a) (car b))))))
 
+;;; @doc Built-in time tracking. Clocks persist across restarts, so an
+;;; interrupted clock can be resumed.
 (use-package org-clock
   :ensure nil
   :after org
@@ -194,10 +233,15 @@ this is just `org-babel-execute-buffer'."
   :config
   (org-clock-persistence-insinuate))
 
+;;; @doc Reveal hidden Org emphasis markers (`*` `_` `/` `~`) only while
+;;; point is on them.
 (use-package org-appear
   :after org
   :hook (org-mode . org-appear-mode))
 
+;;; @doc Modern visual styling for Org buffers and agenda — typographic
+;;; bullets (fixed-pitch, so list items keep their width), faux-rendered
+;;; blocks, agenda decorations.
 (use-package org-modern
   :custom
   ;; The replacement bullets carry no face of their own, so they take the
@@ -210,6 +254,8 @@ this is just `org-babel-execute-buffer'."
   :hook ((org-mode            . org-modern-mode)
          (org-agenda-finalize . org-modern-agenda)))
 
+;;; @doc Zettelkasten-style note linking on top of Org. The SQLite
+;;; database syncs automatically. C-c n f find, i insert, c capture.
 (use-package org-roam
   :commands (org-roam-node-find org-roam-capture)
   :functions (org-roam-db-autosync-mode)

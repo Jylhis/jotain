@@ -9,14 +9,14 @@ internals and Elisp practice come from the canonical manuals — not from memory
 The substance is packaged as two **skills** (auto-discoverable, loaded on
 demand) plus this index:
 
-- **`.claude/skills/emacs-internals/`** — how Emacs works underneath:
+- **`skills/local/emacs/emacs-internals/`** — how Emacs works underneath:
   garbage collection & object representation, the gap buffer / markers /
   overlays, the redisplay engine, the command loop & keymaps, byte & native
   compilation, threads, and the build/dump pipeline. Reach for it when
   explaining or debugging core behavior, tuning performance (GC, redisplay,
   startup), or reasoning about native-comp / eln caches.
 
-- **`.claude/skills/elisp-dev/`** — how to write good Elisp here: naming and
+- **`skills/local/emacs/elisp-dev/`** — how to write good Elisp here: naming and
   file conventions, lexical binding, macro hygiene, hooks vs. advice,
   `defcustom`/`setopt`, `use-package` patterns, modern libraries
   (pcase/seq/map/cl-lib/rx), debugging & ERT testing, and an Emacs 30/31
@@ -47,8 +47,7 @@ Everything traces back to these — cite them when correcting the notes:
 ## How to keep it honest
 
 These notes target Emacs 31.1 (released 2026-08-24, the default build) with
-31.1 as the floor, and carry version flags (e.g. igc/MPS is not in 30 or
-31.1; pure storage and unexec are gone in 31). When a note conflicts with the
+30.1 as the floor, and carry version flags (e.g. pure storage and unexec are gone in 31). When a note conflicts with the
 installed Emacs, **trust the running Emacs and its manual**: verify with
 `C-h f`/`C-h v`/`C-h S`, then fix the reference file in the same change so
 the knowledge base doesn't drift.

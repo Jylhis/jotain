@@ -1,34 +1,34 @@
+# nix/wrap-runtime-deps.nix: re-wrap an Emacs configuration distribution with the
+# runtime binaries (nix/runtime-deps.nix) appended to PATH. Shared by
+# module-system.nix only.
+#
+# Appending keeps the host userland first. The wrapper PATH survives every
+# launch context, unlike environment.systemPackages.
 {
   pkgs,
   package,
   runtimeDeps,
-  # [ ] keeps the caller's ASPELL_CONF (or none).
+  # services.emacsConfig.spell.dictionaries; [ ] keeps the bundled dictionaries.
   spellDictionaries ? [ ],
-  # --set-default (the user may override) instead of --set.
-  aspellDefault ? false,
-  infoDirs ? [ ],
-  name ? "${package.name or "jotain-emacs"}-with-runtime-deps",
-  passthru ? package.passthru or { },
 }:
 let
-  inherit (pkgs) lib;
   aspellConf = import ./spell-conf.nix {
     inherit pkgs;
     dictionaries = spellDictionaries;
   };
-  aspellFlag = if aspellDefault then "--set-default" else "--set";
 in
-pkgs.runCommand name
+pkgs.runCommand "${package.name or "emacs-config"}-with-runtime-deps"
   {
     nativeBuildInputs = [
-      # Top-level `lndir` only exists on recent nixpkgs.
+      # Top-level `lndir` only exists on recent nixpkgs; on older
+      # releases (24.05+) it lives under the xorg package set.
       (pkgs.lndir or pkgs.xorg.lndir)
       pkgs.makeBinaryWrapper
     ];
     meta = (package.meta or { }) // {
       mainProgram = "emacs";
     };
-    inherit passthru;
+    passthru = package.passthru or { };
   }
   ''
     mkdir -p $out
@@ -38,10 +38,10 @@ pkgs.runCommand name
       orig=$(readlink -f "$prog")
       rm "$prog"
       makeBinaryWrapper "$orig" "$prog" \
-        --suffix PATH : "${lib.makeBinPath runtimeDeps}" ${
-          lib.concatMapStringsSep " " (d: "--suffix INFOPATH : ${lib.escapeShellArg d}") infoDirs
-        } ${
-          lib.optionalString (aspellConf != null) "${aspellFlag} ASPELL_CONF ${lib.escapeShellArg aspellConf}"
+        --suffix PATH : "${pkgs.lib.makeBinPath runtimeDeps}" ${
+          pkgs.lib.optionalString (
+            aspellConf != null
+          ) "--set ASPELL_CONF ${pkgs.lib.escapeShellArg aspellConf}"
         }
     done
   ''

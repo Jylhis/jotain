@@ -18,9 +18,9 @@
 (defun lang-nix-test--load ()
   "Evaluate the indent helpers out of the Nix module."
   (test-helper-load-defuns "lisp/init-lang-nix.el"
-                           'jotain-nix-ts--line-opens-p
-                           'jotain-nix-ts--blank-line-indent
-                           'jotain-nix-ts--install-blank-line-rule))
+                           'my-nix-ts--line-opens-p
+                           'my-nix-ts--blank-line-indent
+                           'my-nix-ts--install-blank-line-rule))
 
 (defmacro lang-nix-test--with-buffer (text &rest body)
   "Run BODY in a Nix-syntax buffer holding TEXT, point at its end."
@@ -36,7 +36,7 @@
   "Return non-nil when LINE ends in a block opener, per the module."
   (lang-nix-test--load)
   (lang-nix-test--with-buffer line
-    (jotain-nix-ts--line-opens-p)))
+    (my-nix-ts--line-opens-p)))
 
 (defun lang-nix-test--blank-indent (text &optional node parent-type)
   "Return the rule's result for a blank last line of TEXT.
@@ -46,7 +46,7 @@ NODE is the node the rule sees, PARENT-TYPE the type of its parent."
     (lang-nix-test--with-buffer text
       (cl-letf (((symbol-function 'treesit-node-type)
                  (lambda (_) (or parent-type "source_code"))))
-        (let ((res (jotain-nix-ts--blank-line-indent node 'parent (point))))
+        (let ((res (my-nix-ts--blank-line-indent node 'parent (point))))
           (and res (cons (save-excursion (goto-char (car res)) (current-column))
                          (cdr res))))))))
 
@@ -98,9 +98,9 @@ NODE is the node the rule sees, PARENT-TYPE the type of its parent."
   (let* ((rules '((nix . (existing)) (other . (x))))
          (treesit-simple-indent-rules rules))
     (with-temp-buffer
-      (jotain-nix-ts--install-blank-line-rule)
+      (my-nix-ts--install-blank-line-rule)
       (should (eq (cadr (assq 'nix treesit-simple-indent-rules))
-                  #'jotain-nix-ts--blank-line-indent))
+                  #'my-nix-ts--blank-line-indent))
       (should (equal (assq 'other treesit-simple-indent-rules) '(other . (x)))))
     (should (equal (assq 'nix rules) '(nix . (existing))))))
 

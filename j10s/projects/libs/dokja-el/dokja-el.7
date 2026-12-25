@@ -1,0 +1,155 @@
+.Dd November 22, 2026
+.Dt DOKJA-EL 7
+.Os
+.Sh NAME
+.Nm dokja-el
+.Nd Emacs client for the dokja code graph
+.Sh DESCRIPTION
+.Nm
+is an Emacs Lisp library, the package
+.Ql dokja
+in the file
+.Pa dokja.el .
+It reads the index that
+.Xr dokja 1
+keeps in the
+.Pa .dokja
+directory of a repository.
+It has no hard-coded paths: the program and the name of the index directory are user options.
+.Pp
+Load it with
+.Bd -literal -offset indent
+(use-package dokja
+  :commands (dokja-explore dokja-docs-for-symbol-at-point
+             dokja-code-for-doc dokja-xref-mode))
+.Ed
+.Pp
+Loading the file changes no behavior.
+The Emacs distribution does this in
+.Pa lisp/init-docs.el
+and adds two of the commands to the menu of
+.Xr j10s-docs 7 .
+.Pp
+Every command needs the program and an index in the current directory or above.
+Without them a command signals a
+.Ql user-error
+that names the missing part and, for the index, the command
+.Ql dokja update --init .
+The xref backend returns nil instead, so the next backend runs.
+.Sh COMMANDS
+.Bl -tag -width Ds
+.It Ic dokja-xref-mode
+A buffer-local minor mode that adds
+.Ic dokja-xref-backend
+to
+.Va xref-backend-functions
+at the depth
+.Va dokja-xref-depth .
+The backend answers
+.Ic xref-find-definitions
+with the symbols that
+.Ql dokja explore --json NAME
+matches.
+It answers
+.Ic xref-find-references
+with the callers and the references of those symbols, at the call site when the index has one.
+It answers
+.Ic xref-find-apropos
+with the symbols that
+.Ql dokja explore --json --search
+ranks for the words of the pattern.
+The backend offers no completion for identifiers.
+.Pp
+With the mode on and an index present, the backend always answers.
+A name that the index does not hold gives no definitions, and xref then reports that.
+The next backend is not tried.
+Without the program or the index the backend returns nil and the next backend runs.
+A failure of
+.Xr dokja 1 ,
+such as an index that the installed version cannot read or an outdated one, is reported as an
+error with the first line of its message.
+The commands below report it the same way.
+.Pp
+Each lookup passes
+.Fl -sections
+to
+.Ql dokja explore ,
+so that dokja computes only the parts that the lookup reads.
+The identifier follows
+.Ql -- ,
+so a name that starts with a dash is not a flag.
+.It Ic dokja-explore
+Search the graph with consult.
+Each input of two or more characters runs
+.Ql dokja explore --json --search WORD ...
+after consult's pause.
+A candidate shows the name, the kind and the place.
+The command opens the file of the chosen symbol at its line.
+.It Ic dokja-docs-for-symbol-at-point
+Run
+.Ql dokja explore --json
+for the symbol at point and list the pages in the
+.Ql docs
+array of the matched symbols, then those of their files, then the pages that the word names.
+A section of a page appears once, with its heading.
+With one page the command opens it, with more it asks.
+A manual page opens as a manual page with
+.Ql man -l
+on the file that the index names, below the index root, whatever other page has the same name.
+Any other page opens as its file at the mention.
+A prefix argument opens the file at the mention for a manual page as well.
+.It Ic dokja-code-for-doc
+List what the page of the current buffer documents and jump to the chosen target.
+In a file buffer the page is the Doc node with the path of the file, relative to the index root.
+In an Info buffer the page is the Doc node with the name of the Info file.
+The command runs
+.Ql dokja query
+with a Cypher statement over the
+.Ql documents
+edges from the page and its sections.
+.El
+.Sh VARIABLES
+.Bl -tag -width Ds
+.It Va dokja-command
+The program.
+Default
+.Ql dokja .
+.It Va dokja-index-directory
+The name of the index directory.
+Default
+.Ql .dokja .
+.It Va dokja-xref-depth
+The depth of the backend in
+.Va xref-backend-functions .
+Default 90, behind a language server backend such as Eglot.
+.El
+.Sh EXTERNAL COMMANDS
+.Bl -bullet -compact
+.It
+.Xr dokja 1
+.Ql explore
+and
+.Ql query ,
+run with
+.Ic process-file
+in the root of the index, with UTF-8 as the coding system.
+.It
+.Xr man 1
+for the manual page that
+.Ic dokja-docs-for-symbol-at-point
+shows.
+.El
+.Sh SEE ALSO
+.Xr dokja 1 ,
+.Xr j10s-docs 7
+.Sh CAVEATS
+The commands read the index as it is.
+After an edit the lines of the result are those of the last
+.Ql dokja update .
+An Info buffer finds a page only when a Doc node has the name of the Info file.
+The search uses
+.Ic consult--dynamic-collection
+and
+.Ic consult--read ,
+which consult does not document as public.
+.\" Assisted-by: Claude Code:claude-sonnet-5-5

@@ -11,9 +11,9 @@
 (require 'ert)
 (require 'test-helper)
 
-(defvar jotain-structurizr-indent-offset 4)
-(defvar jotain-likec4-indent-offset 2)
-(defvar jotain-structurizr-mode-syntax-table)
+(defvar my-structurizr-indent-offset 4)
+(defvar my-likec4-indent-offset 2)
+(defvar my-structurizr-mode-syntax-table)
 
 (defun lang-devops-test--table (name)
   "Evaluate and return the syntax table `defvar' NAME of the DevOps module."
@@ -24,14 +24,14 @@
 (defun lang-devops-test--indent (indent-fn table-name text)
   "Return TEXT re-indented line by line with INDENT-FN under syntax table TABLE-NAME."
   (test-helper-load-defuns "lisp/init-lang-devops.el"
-                           'jotain-devops--brace-indent-line indent-fn)
-  (let ((structurizr (lang-devops-test--table 'jotain-structurizr-mode-syntax-table)))
+                           'my-devops--brace-indent-line indent-fn)
+  (let ((structurizr (lang-devops-test--table 'my-structurizr-mode-syntax-table)))
     (with-temp-buffer
       (setq indent-tabs-mode nil)
       (set-syntax-table
-       (if (eq table-name 'jotain-structurizr-mode-syntax-table)
+       (if (eq table-name 'my-structurizr-mode-syntax-table)
            structurizr
-         (let ((jotain-structurizr-mode-syntax-table structurizr))
+         (let ((my-structurizr-mode-syntax-table structurizr))
            (lang-devops-test--table table-name))))
       (insert text)
       (goto-char (point-min))
@@ -43,7 +43,7 @@
 (ert-deftest lang-devops-test-structurizr-hash-comment-ends-at-newline ()
   "A `#' comment ends at the newline, so the next line is code again."
   (with-temp-buffer
-    (set-syntax-table (lang-devops-test--table 'jotain-structurizr-mode-syntax-table))
+    (set-syntax-table (lang-devops-test--table 'my-structurizr-mode-syntax-table))
     (insert "# note\nfoo")
     (should-not (nth 4 (syntax-ppss (point-max))))
     (goto-char (point-min))
@@ -51,10 +51,10 @@
 
 (ert-deftest lang-devops-test-likec4-hash-is-not-a-comment ()
   "LikeC4 only has the C-style comment forms; `#' is plain punctuation."
-  (let ((jotain-structurizr-mode-syntax-table
-         (lang-devops-test--table 'jotain-structurizr-mode-syntax-table)))
+  (let ((my-structurizr-mode-syntax-table
+         (lang-devops-test--table 'my-structurizr-mode-syntax-table)))
     (with-temp-buffer
-      (set-syntax-table (lang-devops-test--table 'jotain-likec4-mode-syntax-table))
+      (set-syntax-table (lang-devops-test--table 'my-likec4-mode-syntax-table))
       (insert "# x\nfoo")
       (should-not (nth 4 (syntax-ppss (point-max))))
       (goto-char (point-min))
@@ -63,24 +63,24 @@
 (ert-deftest lang-devops-test-structurizr-indents-by-brace-depth ()
   "Each open brace adds the offset; a leading `}' closes its block."
   (should (equal (lang-devops-test--indent
-                  'jotain-structurizr-indent-line
-                  'jotain-structurizr-mode-syntax-table
+                  'my-structurizr-indent-line
+                  'my-structurizr-mode-syntax-table
                   "workspace {\nmodel {\nperson u\n}\n}\n")
                  "workspace {\n    model {\n        person u\n    }\n}\n")))
 
 (ert-deftest lang-devops-test-likec4-indents-by-brace-depth ()
   "LikeC4 uses its own offset and the same brace rule."
   (should (equal (lang-devops-test--indent
-                  'jotain-likec4-indent-line
-                  'jotain-likec4-mode-syntax-table
+                  'my-likec4-indent-line
+                  'my-likec4-mode-syntax-table
                   "model {\n    a = system {\ntitle 'x'\n    }\n}\n")
                  "model {\n  a = system {\n    title 'x'\n  }\n}\n")))
 
 (ert-deftest lang-devops-test-indent-ignores-braces-in-strings-and-comments ()
   "A brace inside a string or comment does not change the depth."
   (should (equal (lang-devops-test--indent
-                  'jotain-structurizr-indent-line
-                  'jotain-structurizr-mode-syntax-table
+                  'my-structurizr-indent-line
+                  'my-structurizr-mode-syntax-table
                   "a {\n  // {\nb \"{\"\n}\n")
                  "a {\n    // {\n    b \"{\"\n}\n")))
 

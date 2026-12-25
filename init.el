@@ -27,10 +27,6 @@
 
 (add-to-list 'load-path (expand-file-name "lisp" user-emacs-directory))
 
-;; custom.el is write-only: never loaded back, so the config in git stays
-;; the single source of truth. It only gives Customize somewhere to write.
-(setq custom-file (locate-user-emacs-file "var/custom.el"))
-
 ;; The archives are never fetched on the startup path: a launch-time
 ;; download only slows startup and can take a daemon down on a flaky
 ;; network. `package-install' downloads only when the on-disk cache is
@@ -39,9 +35,9 @@
 (require 'init-core)         ; GC, encoding, var/ paths, sane defaults
 (require 'init-keys)         ; Global bindings, which-key labels, repeat maps
 (require 'init-ui)           ; Theme, modeline, fonts, frame tweaks
-(require 'init-tabs)         ; Workspace tabs via tab-bar-mode
+(require 'init-dashboard)    ; Startup dashboard (enlight)
 (require 'init-help)         ; helpful + built-in help tweaks
-(require 'init-docs)         ; Surface jotain.info under C-h i
+(require 'init-docs)         ; Surface emacs-config.info under C-h i
 (require 'init-editing)      ; Electric pairs, delsel, whitespace, region tools
 (require 'init-completion)   ; Vertico, marginalia, orderless, consult, corfu
 (require 'init-navigation)   ; Dired + dirvish, winner
@@ -54,7 +50,7 @@
 (require 'init-review)       ; repo-review queue + org-remark notes
 (require 'init-ai)           ; eca, claude-code-ide, gptel, mcp
 (require 'init-shell)        ; eshell, comint, ielm
-(require 'init-terminal)     ; ghostel terminal + tty integration (kkp, clipetty)
+(require 'init-terminal)     ; ghostel and vterm terminals + tty integration (kkp, clipetty)
 (require 'init-systems)      ; sops, logview, auth-source-1password
 (require 'init-writing)      ; jinx, markdown-mode, denote, pdf-tools
 (require 'init-org)          ; org, org-modern, capture templates
@@ -76,7 +72,7 @@
 ;; Emacs 31's newcomers-presets theme supplies the alternative defaults
 ;; (savehist, recentf, which-key, ...).  Last, so the modes it turns on
 ;; start with the var/ paths the modules set (init-ui.el).
-(jotain-ui-enable-newcomers-presets)
+(my-ui-enable-newcomers-presets)
 
 (provide 'init)
 ;;; init.el ends here
