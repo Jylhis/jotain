@@ -198,6 +198,20 @@ HEADER is a string of extra keyword lines for the queue header."
   "Return the value of the queue header keyword NAME, or nil."
   (cadr (assoc name (org-collect-keywords (list name)))))
 
+(defun repo-review--set-keyword (name value)
+  "Set the queue header keyword NAME to VALUE, or remove it when VALUE is nil.
+A new keyword goes after the header's last keyword line."
+  (org-with-wide-buffer
+   (goto-char (point-min))
+   (let ((re (format "^#\\+%s:.*\n" (regexp-quote (downcase name))))
+         (case-fold-search t))
+     (if (re-search-forward re nil t)
+         (replace-match (if value (format "#+%s: %s\n" (downcase name) value) "") t t)
+       (when value
+         (goto-char (point-min))
+         (while (looking-at-p "^#\\+") (forward-line 1))
+         (insert (format "#+%s: %s\n" (downcase name) value)))))))
+
 (defun repo-review--root ()
   "Return the project root recorded in the current queue buffer."
   (or (repo-review--keyword "REVIEW_ROOT")
@@ -757,7 +771,8 @@ Each draft becomes a draft note; the last request publishes them all.
 A draft that is already staged (a failed publish left its note) gets no
 second note; an error names a staged draft whose text changed since, as
 the publish would send the old text.  A non-empty SUMMARY becomes a
-general draft note first."
+general draft note first, unless the REVIEW_SUMMARY_STAGED keyword shows
+that a failed publish left it; a different SUMMARY is then an error."
   (when-let* ((changed (seq-filter
                         (lambda (d)
                           (and (plist-get d :staged)
@@ -767,13 +782,18 @@ general draft note first."
     (user-error "GitLab already holds the old text of %s; edit the draft note there"
                 (mapconcat (lambda (d) (format "%s:%d" (plist-get d :path) (plist-get d :line)))
                            changed ", ")))
+  (let ((staged (repo-review--keyword "REVIEW_SUMMARY_STAGED")))
+    (when (and staged (not (equal staged (secure-hash 'sha1 summary))))
+      (user-error "GitLab already holds the old review summary; enter the same text or edit the note there")))
   (let* ((project (url-hexify-string (plist-get info :repo)))
          (base (format "/projects/%s/merge_requests/%d/draft_notes"
                        project (plist-get info :number)))
          (common (list :forge 'gitlab :host (plist-get info :host) :method "POST")))
     (append
      (and (not (string-empty-p summary))
-          (list (append common (list :resource base :payload `((note . ,summary))))))
+          (not (repo-review--keyword "REVIEW_SUMMARY_STAGED"))
+          (list (append common (list :resource base :summary summary
+                                     :payload `((note . ,summary))))))
      (mapcar (lambda (d)
                (let ((req (repo-review--comment-request info d root)))
                  (append common
@@ -816,16 +836,23 @@ A request with :drafts publishes them at once.  A request with :draft
 only stages it (a GitLab draft note); the next request without :draft
 publishes what is staged.  A staged draft gets a STAGED property, so a
 failed publish leaves it unposted and submitting again publishes it
-without a second draft note."
+without a second draft note.  A staged summary (a request with :summary)
+is recorded in the REVIEW_SUMMARY_STAGED keyword until the publish."
   (let (staged)
     (dolist (req requests)
       (funcall repo-review-post-function req)
-      (if-let* ((draft (plist-get req :draft)))
-          (progn (repo-review--mark-staged draft)
-                 (push draft staged))
+      (cond
+       ((plist-get req :summary)
+        (repo-review--set-keyword "REVIEW_SUMMARY_STAGED"
+                                  (secure-hash 'sha1 (plist-get req :summary))))
+       ((plist-get req :draft)
+        (repo-review--mark-staged (plist-get req :draft))
+        (push (plist-get req :draft) staged))
+       (t
         (mapc #'repo-review--mark-posted
               (append (plist-get req :drafts) (nreverse staged)))
-        (setq staged nil)))))
+        (repo-review--set-keyword "REVIEW_SUMMARY_STAGED" nil)
+        (setq staged nil))))))
 
 (defun repo-review-submit-review (summary event)
   "Send the unposted drafts of this pull request queue as one review.
