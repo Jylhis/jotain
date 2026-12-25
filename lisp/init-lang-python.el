@@ -1,5 +1,22 @@
 ;;; init-lang-python.el --- Python language support -*- lexical-binding: t; -*-
 
+;; Copyright (C) 2026 Markus Jylhänkangas
+
+;; This file is not part of GNU Emacs.
+
+;; This program is free software; you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;; This program is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 ;;; Commentary:
 
 ;; Built-in `python-ts-mode'.  The LSP server is resolved in `init-prog'
@@ -10,14 +27,29 @@
 
 ;;; Code:
 
+;; python.el declares these without a value and binds them only inside
+;; `python-shell-make-comint', so entering `inferior-python-mode' any other
+;; way signals "Symbol's value as variable is void".
+(defvar python-shell--interpreter nil)
+(defvar python-shell--interpreter-args nil)
+
+;;; @doc Built-in Python mode pinned to its tree-sitter variant. The LSP
+;;; server (basedpyright, with ruff via `rass` when present; else pyright
+;;; or pylsp) comes from the project's environment. ruff (shipped on the
+;;; wrapper PATH) backs `python-flymake` and `python-check` (C-c C-v).
+;;; When IPython is on PATH it becomes the `run-python` REPL; Org Babel
+;;; blocks, session or not, run plain `python3`.
 (use-package python
   :ensure nil
   :mode ("\\.py\\'" . python-ts-mode)
   :interpreter ("python3" . python-ts-mode)
   :custom
   (python-shell-interpreter "python3")
+  (python-check-command "ruff check --output-format=concise")
+  (python-flymake-command '("ruff" "check" "--quiet" "--output-format=concise"
+                            "--stdin-filename=stdin" "-"))
   :config
-  ;; A non-`auto' value overrides both
+  ;; Since Org 9.7 a non-`auto' value overrides both
   ;; `org-babel-python-command-session' (whose `auto' would inherit the
   ;; IPython interpreter and args below) and
   ;; `org-babel-python-command-nonsession' (default "python").

@@ -7,8 +7,8 @@
     default = null;
     defaultText = lib.literalExpression "null";
     description = ''
-      Custom Jotain Emacs package to use. Leave unset for the full
-      distribution (`jotainEmacsPackages`, the pgtk/Wayland GUI).
+      Custom Emacs package to use. Leave unset for the full
+      distribution (`emacsConfigPackages`, the pgtk/Wayland GUI).
     '';
   };
 
@@ -17,7 +17,7 @@
     default = false;
     example = true;
     description = ''
-      AOT native-compile the Jotain config into the store, so Emacs loads
+      AOT native-compile the config into the store, so Emacs loads
       `.eln` for `init.el` and `lisp/` instead of JIT-compiling into
       `var/eln-cache` after every deploy that touches `lisp/` (which moves
       the store path and invalidates that cache). `early-init.el` always runs
@@ -38,13 +38,22 @@
     example = false;
     description = ''
       Whether to set {env}`EDITOR` and {env}`VISUAL` to the
-      {command}`jotain-editor` and {command}`jotain-visual` scripts:
-      {command}`emacsclient` with a fallback to a standalone Emacs when no
-      daemon runs. Use this instead of `services.emacs.defaultEditor`.
+      {command}`emacs-config-editor` and {command}`emacs-config-visual`
+      scripts: {command}`emacsclient` with a fallback to a standalone Emacs
+      when no daemon runs.
     '';
   };
 
-  sonarlint.enable = lib.mkEnableOption "SonarLint language server ({command}`M-x jotain-sonarlint`) on the wrapper PATH";
+  sonarlint.enable = lib.mkEnableOption "SonarLint language server ({command}`M-x my-sonarlint`) on the wrapper PATH";
+
+  devenv.enable = lib.mkEnableOption ''
+    the {command}`devenv` CLI on the wrapper PATH, for the native
+    environment loader (`devenv-env-global-mode`, package projects/libs/devenv-el) under
+    daemons whose login shell does not export it. Opt-in because
+    exec-path-from-shell normally finds the user's own devenv, and
+    `pkgs.devenv` bundles its own nix, which can version-skew against
+    per-project devenv installs
+  '';
 
   dockerfileLsp.enable = lib.mkEnableOption "Dockerfile language server ({command}`docker-langserver`), auto-attached by Eglot in {command}`dockerfile-mode`, on the wrapper PATH";
 

@@ -1,0 +1,129 @@
+---
+title: Installation
+description: How to build and install the configuration
+---
+
+# Installation
+
+<!-- Assisted-by: Codex:GPT-6 -->
+
+Use the checkout to try the full configuration on `x86_64-linux`. Use Home Manager to
+install the configuration and run it as a user daemon. The NixOS module installs the
+packaged editor and its dependencies at system scope.
+
+## Prerequisites
+
+- A Linux machine with Nix and Git. The graphical build uses pgtk.
+- The checkout recipe needs `just`.
+
+The supported platform is `x86_64-linux`. The outputs also cover `aarch64-linux`,
+untested. The first build downloads the closure and may compile Emacs
+when its binary cache entry is unavailable.
+
+## Try the full configuration
+
+Use the [checkout quickstart](/quickstart). It launches Emacs with this project's init
+files and keeps Emacs configuration state in the checkout.
+
+## Install with Home Manager
+
+Import the module from a checkout of [the repository](https://github.com/Jylhis/jotain).
+This example assumes that the checkout is the directory `jotain` beside `home.nix`.
+Adjust the relative path if it lives elsewhere.
+
+```nix
+{
+  imports = [ ./jotain/module.nix ];
+  services.emacsConfig.enable = true;
+}
+```
+
+The module runs Emacs through Home Manager's `services.emacs` as `emacs.service`.
+Apply the configuration through your normal Home Manager activation path, then open a
+new shell so it sees the updated profile:
+
+```bash
+emacsctl start
+emacsctl status
+emacs-config-visual
+```
+
+The status should report an active service, and the last command should open a graphical
+frame. For a terminal frame, use `emacs-config-editor`. If the service fails to start, run
+`emacsctl logs` for the startup error.
+
+Set socket activation, the `emacsclient` desktop entry and extra daemon arguments under `services.emacs` (`services.emacs.socketActivation.enable`, `services.emacs.client.enable`, `services.emacs.extraOptions`). The same options under `services.emacsConfig` are renamed and still work with a warning.
+
+The module applies its own overlay, so it does not need yours. `services.emacsConfig.package` swaps in another distribution, for example the terminal-only build when the overlay of `overlay.nix` is already applied:
+
+```nix
+{
+  services.emacsConfig = {
+    enable = true;
+    package = pkgs.emacsConfigPackagesNoGui;
+  };
+}
+```
+
+## Install with NixOS
+
+The NixOS module puts the distribution into `environment.systemPackages`. Use the
+same checkout-relative path convention as in the Home Manager example:
+
+```nix
+{
+  imports = [ ./jotain/module-system.nix ];
+
+  services.emacsConfig.enable = true;
+}
+```
+
+`services.emacsConfig.users.<user>` builds the programs of one user and installs them in that user's profile. The Home Manager module of the same user takes the programs from there and installs the init files. To try the full configuration without Home Manager, use the [checkout quickstart](/quickstart).
+
+## Older nixpkgs
+
+The modules take whatever `pkgs` the importing configuration has (release branches **24.05+** through unstable).
+
+`emacs.nix` only forwards the build flags the base `make-emacs.nix` defines, so the modules still evaluate and build on older releases. On 24.05, `pkgs.emacs` is Emacs 29 while the configuration's Elisp needs Emacs 31.1: the build succeeds, but runtime behaviour is only guaranteed on the pinned unstable.
+
+## Developing
+
+The checkout is the init directory. The `just` recipes need Nix and `just` on `PATH`.
+
+```bash
+just build           # nix-build: the full distribution
+just run-built       # build, then launch result/bin/emacs with this checkout as the init directory
+just run-built --debug-init
+```
+
+The recipes go through `default.nix`, which builds the outputs of `nix/outputs.nix` from the nixtamal pins that `nix/locked.nix` reads. The project has no `flake.nix`.
+
+## Building Emacs
+
+The default build targets the current system and includes every tree-sitter grammar from nixpkgs. `just build` runs plain `nix-build`, which evaluates `default.nix` and builds `packages.<system>.default`: the full `emacsConfigPackages` distribution (Emacs + use-package-scanned packages + tree-sitter grammars + the Info manual) assembled by `nix/mk-overlay.nix`. Its Emacs is the emacs-overlay `unstable` variant (the newest Emacs release or pretest tag, currently 31.1). The cache-parity invariant in `emacs.nix` makes its store path match emacs-overlay's prebuilt `emacs-unstable-pgtk` on Linux, so the base Emacs comes from `nix-community.cachix.org` instead of compiling.
+
+### Build Matrix
+
+This configuration ships two builds on {x86_64, aarch64} Linux: a pgtk/Wayland GUI and a terminal-only build. X11/Lucid/GTK3-x11/Motif/Athena and the macport fork are not supported; `emacs.nix` asserts them away.
+
+```bash
+just build           # full distribution: Emacs 31 (unstable) + every grammar
+```
+
+The other builds have no recipe. Bare-Emacs builds target `emacs.nix` with any argument the file accepts:
+
+```bash
+nix-build                                                # full distribution (same as just build)
+nix-build emacs.nix                                      # bare Emacs: the pgtk GUI
+nix-build emacs.nix  --arg noGui true                    # terminal only, bare
+nix-build emacs.nix  --arg withNativeCompilation false   # no native-comp
+nix-build emacs.nix  --arg variant '"git"'               # master
+```
+
+<Note>
+`git`/`unstable` build the revision pinned by emacs-overlay and are binary-cache hits on Linux. When pinning a custom commit via `--argstr rev "..."`, the first build fails and reports the hash to pass back via `--argstr hash "sha256-..."`.
+</Note>
+
+## Running
+
+See [Launching Emacs](/usage/launching) for the daemon and client pattern.

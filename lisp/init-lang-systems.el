@@ -1,5 +1,22 @@
 ;;; init-lang-systems.el --- Systems language modes: C/C++, CMake, Meson, Haskell, OCaml, Zig -*- lexical-binding: t; -*-
 
+;; Copyright (C) 2026 Markus Jylhänkangas
+
+;; This file is not part of GNU Emacs.
+
+;; This program is free software; you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;; This program is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 ;;; Commentary:
 
 ;; Systems-language modes: C/C++, CUDA, CMake, Meson, Haskell, OCaml,
@@ -13,8 +30,17 @@
 
 ;;; Code:
 
+;;; @doc Built-in cc-mode, kept for its `auto-mode-alist' decisions and as
+;;; the grammarless fallback. Emacs 31 already maps `.hpp', `.cc', `.cpp'
+;;; and friends to C++; the `:mode' list pins `.h' to C and adds `.tpp'
+;;; and `.txx'. `treesit-enabled-modes' (init-prog.el) remaps
+;;; `c-mode'/`c++-mode' to the tree-sitter modes. `c-basic-offset' and
+;;; the Stroustrup default style apply to the remaining cc-mode buffers
+;;; (Java, AWK, and the other cc-mode languages).
 (use-package cc-mode
   :ensure nil
+  :custom
+  (c-basic-offset 4)
   :mode (("\\.h\\'"   . c-mode)
          ("\\.tpp\\'" . c++-mode)
          ("\\.txx\\'" . c++-mode))
@@ -22,6 +48,11 @@
   (dolist (mode '(c-mode c++-mode))
     (add-to-list 'c-default-style (cons mode "stroustrup"))))
 
+;;; @doc Built-in tree-sitter C/C++ modes, reached via
+;;; `treesit-enabled-modes' (init-prog.el). Indent 4 to match cc-mode's
+;;; `c-basic-offset'; style `k&r', the closest tree-sitter style to
+;;; Stroustrup, which has no tree-sitter equivalent. clangd (eglot) and
+;;; clang-format (apheleia) are wired in init-prog.el.
 (use-package c-ts-mode
   :ensure nil
   :defer t
@@ -94,36 +125,58 @@ where the `<<<...>>>' launch syntax parses as an error node."
 (add-to-list 'auto-mode-alist '("\\.cu\\'"  . cuda-ts-mode))
 (add-to-list 'auto-mode-alist '("\\.cuh\\'" . cuda-ts-mode))
 
+;;; @doc CMake mode for CMakeLists.txt and `.cmake` files, the fallback
+;;; when `cmake-ts-mode` (via `treesit-enabled-modes`) has no grammar.
 (use-package cmake-mode
   :mode ("CMakeLists\\.txt\\'" "\\.cmake\\'"))
 
+;;; @doc Meson mode for `meson.build`, `meson_options.txt`, and
+;;; `meson.options`. Format-on-save runs `meson format` through apheleia
+;;; (init-prog).
 (use-package meson-mode
   :mode (("/meson\\.build\\'" . meson-mode)
          ("/meson_options\\.txt\\'" . meson-mode)
          ("/meson\\.options\\'" . meson-mode)))
 
+;;; @doc Haskell major mode, loaded on demand. Kept as the parent of
+;;; `haskell-ts-mode' below and for `.cabal'/`.lhs' files.
 (use-package haskell-mode
   :defer t)
 
+;;; @doc Tree-sitter Haskell mode (NonGNU ELPA) for `.hs' files. It
+;;; derives from `haskell-mode', so eglot's built-in HLS entry matches it;
+;;; HLS comes from the project PATH.
 (use-package haskell-ts-mode
   :mode ("\\.hs\\'" . haskell-ts-mode))
 
+;;; @doc Tuareg, kept for OCaml lexer/parser sources (`.mll'/`.mly'),
+;;; which neocaml does not cover.
 (use-package tuareg
   :mode ("\\.ml[ly]\\'" . tuareg-mode))
 
+;;; @doc Tree-sitter OCaml via neocaml (MELPA): `neocaml-mode' for `.ml'
+;;; and `neocaml-interface-mode' for `.mli'. ocamllsp (eglot) and
+;;; ocamlformat (apheleia) are wired for both in init-prog, from the
+;;; project PATH.
 (use-package neocaml
   :mode (("\\.ml\\'"  . neocaml-mode)
          ("\\.mli\\'" . neocaml-interface-mode)))
 
+;;; @doc Major mode for the OCaml build system's `dune`, `dune-project`,
+;;; and `dune-workspace` files.
 (use-package dune
   :mode (("/dune\\'" . dune-mode)
          ("/dune-project\\'" . dune-mode)
          ("/dune-workspace\\'" . dune-mode)))
 
+;;; @doc Tree-sitter Zig mode (MELPA). eglot's built-in entry starts
+;;; zls; format-on-save runs `zig fmt' through apheleia (init-prog).
 (use-package zig-ts-mode
   :mode "\\.\\(?:zig\\|zon\\)\\'")
 
-;; Chosen over a tree-sitter mode because nixpkgs ships no `glsl-ts-mode'.
+;;; @doc GLSL shader mode (MELPA) with its default file patterns
+;;; (`.glsl', `.vert', `.frag', `.comp', ...). Chosen over a tree-sitter
+;;; mode because nixpkgs ships no `glsl-ts-mode'.
 (use-package glsl-mode
   :defer t)
 

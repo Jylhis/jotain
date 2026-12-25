@@ -1,5 +1,22 @@
 ;;; init-completion.el --- Minibuffer + in-buffer completion -*- lexical-binding: t; -*-
 
+;; Copyright (C) 2026 Markus Jylhänkangas
+
+;; This file is not part of GNU Emacs.
+
+;; This program is free software; you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;; This program is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 ;;; Commentary:
 
 ;; The vertico stack for the minibuffer side, corfu/cape for the
@@ -20,13 +37,13 @@
 ;; more than static ones.  For a one-off change, `M-x corfu-mode' toggles the
 ;; popup in the current buffer and `M-x global-corfu-mode' everywhere.
 
-(defgroup jotain-completion nil
+(defgroup my-completion nil
   "In-buffer completion behaviour for the configuration."
   :group 'convenience)
 
-(defcustom jotain-completion-auto-modes '(prog-mode-hook)
+(defcustom my-completion-auto-modes '(prog-mode-hook)
   "Hooks whose buffers get the corfu popup automatically.
-Elsewhere completion runs only on request (TAB or `jotain-completion-key').
+Elsewhere completion runs only on request (TAB or `my-completion-key').
 Set to nil for manual-only completion everywhere, including code.
 
 These must be major-mode hooks: `corfu-auto' is read once when
@@ -34,25 +51,25 @@ These must be major-mode hooks: `corfu-auto' is read once when
 `after-change-major-mode-hook', which runs after them.  Buffers already
 open when corfu first starts keep their old value."
   :type '(repeat symbol)
-  :group 'jotain-completion)
+  :group 'my-completion)
 
-(defcustom jotain-completion-key "C-M-i"
+(defcustom my-completion-key "C-M-i"
   "Key bound to `completion-at-point', or nil to bind nothing.
 `C-M-i' is the manual's recommended key (window managers often take
 `M-TAB'; on a terminal the two are the same event).  It replaces the
 stock global `complete-symbol', so `C-u C-M-i' no longer runs
 `info-complete-symbol'."
   :type '(choice (string :tag "Key sequence") (const :tag "Do not bind" nil))
-  :group 'jotain-completion)
+  :group 'my-completion)
 
-(defcustom jotain-completion-free-return t
+(defcustom my-completion-free-return t
   "When non-nil, RET never accepts a completion candidate.
 Corfu binds RET to `corfu-insert'; this unbinds it so RET is always a
 newline.  Set to nil to restore corfu's default."
   :type 'boolean
-  :group 'jotain-completion)
+  :group 'my-completion)
 
-(defcustom jotain-completion-free-tab nil
+(defcustom my-completion-free-tab nil
   "When non-nil, TAB never completes, it only indents.
 Non-nil sets `tab-always-indent' to t (the stock default) and removes
 the TAB bindings of the corfu popup and the inline preview.
@@ -64,18 +81,18 @@ With the default nil, TAB both indents and completes:
   - inside the popup TAB runs `corfu-insert', so a second TAB accepts
     the candidate (and expands a snippet);
   - with only the inline preview showing, TAB accepts the ghost text.
-RET is governed by `jotain-completion-free-return'."
+RET is governed by `my-completion-free-return'."
   :type 'boolean
-  :group 'jotain-completion)
+  :group 'my-completion)
 
-(defcustom jotain-completion-fallbacks t
+(defcustom my-completion-fallbacks t
   "When non-nil, add the cape fallback capfs to the global capf list.
 These are `cape-dabbrev', `cape-file' and `cape-keyword', which run when
 a buffer has nothing better to offer."
   :type 'boolean
-  :group 'jotain-completion)
+  :group 'my-completion)
 
-(defcustom jotain-completion-snippets t
+(defcustom my-completion-snippets t
   "When non-nil, snippet names appear as candidates in the popup.
 `tempel-complete' is added to the buffer-local capf list, and in
 eglot-managed buffers it is merged with the server's capf so snippet and
@@ -84,9 +101,9 @@ server candidates share one popup.  nil adds no tempel capf; `M-+' and
 
 Read at load time by `init-snippets.el'."
   :type 'boolean
-  :group 'jotain-completion)
+  :group 'my-completion)
 
-(defcustom jotain-completion-eglot-nonexclusive t
+(defcustom my-completion-eglot-nonexclusive t
   "When non-nil, stop the LSP capf suppressing the cape fallbacks.
 Eglot's capf declares no `:exclusive', so it is exclusive and every capf
 after it is skipped.  `cape-capf-super' is non-exclusive only when every
@@ -95,35 +112,40 @@ the merge in `cape-capf-nonexclusive' lets the fallbacks run when the
 server offers nothing at point (see `test/completion-test.el').  nil
 leaves the capf exactly as eglot installs it."
   :type 'boolean
-  :group 'jotain-completion)
+  :group 'my-completion)
 
-(defcustom jotain-completion-doc-popup t
+(defcustom my-completion-doc-popup t
   "When non-nil, show a documentation panel beside the corfu popup.
 Enables `corfu-popupinfo-mode', a child frame showing the selected
 candidate's docstring or source location.  Read at load time."
   :type 'boolean
-  :group 'jotain-completion)
+  :group 'my-completion)
 
-(defcustom jotain-completion-inline-preview t
+(defcustom my-completion-inline-preview t
   "When non-nil, show inline \"ghost text\" of the top candidate as you type.
 The newcomers-presets theme enables `global-completion-preview-mode';
 nil turns it off again.
 
-TAB accepts the preview unless `jotain-completion-free-tab' is set;
+TAB accepts the preview unless `my-completion-free-tab' is set;
 `M-RET' accepts it too, and `M-i' completes the common prefix.  RET stays
 a newline.  Read at load time; `completion-preview-mode' toggles it
 per buffer."
   :type 'boolean
-  :group 'jotain-completion)
+  :group 'my-completion)
 
 ;;;; Minibuffer defaults
 
+;;; @doc Built-in minibuffer customisation: one-column *Completions*
+;;; and historical sorting so frequent commands surface first.
 (use-package minibuffer
   :ensure nil
   :custom
   (completions-format 'one-column)
   (completions-sort 'historical))
 
+;;; @doc Fuzzy, space-separated, order-independent completion. Pairs with
+;;; partial-completion (path globbing) so `/u/s/a` matches
+;;; `/usr/share/applications`.
 (use-package orderless
   :demand t
   :custom
@@ -136,10 +158,15 @@ per buffer."
 
 ;;;; Vertico + extensions
 
+;;; @doc Vertical minibuffer completion UI. Replaces the default
+;;; `*Completions*` buffer with an inline list.
 (use-package vertico
   :demand t
   :config (vertico-mode 1))
 
+;;; @doc Path-savvy editing in vertico — RET enters a candidate
+;;; directory, DEL/M-DEL delete a path component instead of one
+;;; character. Bundled with vertico.
 (use-package vertico-directory
   :ensure nil
   :after vertico
@@ -149,6 +176,9 @@ per buffer."
               ("M-DEL" . vertico-directory-delete-word))
   :hook (rfn-eshadow-update-overlay . vertico-directory-tidy))
 
+;;; @doc Per-category and per-command display modes: grid for files,
+;;; a buffer for line/grep/imenu/flymake so candidates have room, and
+;;; posframe for everything else. Bundled with vertico.
 (use-package vertico-multiform
   :ensure nil
   :after vertico
@@ -169,6 +199,9 @@ per buffer."
      (consult-fd         grid)))
   :config (vertico-multiform-mode 1))
 
+;;; @doc Lets vertico render in a regular buffer instead of the
+;;; minibuffer; vertico-multiform uses it for consult-line and the grep
+;;; family.
 (use-package vertico-buffer
   :ensure nil
   :after vertico
@@ -176,10 +209,18 @@ per buffer."
   (vertico-buffer-hide-prompt nil)
   (vertico-buffer-display-action '(display-buffer-reuse-window)))
 
+;;; @doc Renders the vertico candidate list in a floating child frame,
+;;; styled like the corfu popup. Driven through vertico-multiform (the
+;;; `t' catch-all above) rather than a global vertico-posframe-mode, as
+;;; upstream recommends, so the other multiform entries keep their own
+;;; displays. On a tty posframe cannot work, so vertico stays in the
+;;; minibuffer.
 (use-package vertico-posframe
   :after vertico
   :custom
+  ;; Bottom-centre, where the eye already looks for the minibuffer.
   (vertico-posframe-poshandler 'posframe-poshandler-frame-bottom-center)
+  ;; Inner padding so candidate text does not sit against the border.
   (vertico-posframe-parameters '((left-fringe . 8) (right-fringe . 8)))
   :custom-face
   ;; Inherit corfu's faces so both floating panels match; posframe reads
@@ -189,14 +230,19 @@ per buffer."
 
 ;;;; Annotations
 
+;;; @doc Adds annotation columns (file size, mode, docstring, …) to every
+;;; completion list.
 (use-package marginalia
   ;; No `completing-read' runs before `after-init-hook', so marginalia can
   ;; wait for it.  vertico and orderless stay eager: they must be live for
   ;; the first minibuffer session, which can follow startup immediately.
   :hook (after-init . marginalia-mode))
 
-;;;; Consult
+;;;; Consult — the big binding table
 
+;;; @doc Preview-as-you-go variants of most Emacs lookups: buffer
+;;; switch, line jump, grep, recent files, imenu, flymake, registers.
+;;; The binding table replaces a dozen built-ins with one consistent UI.
 (use-package consult
   :hook (completion-list-mode . consult-preview-at-point-mode)
   :functions (consult-xref consult-register-window)
@@ -213,7 +259,6 @@ per buffer."
    ("C-x b"   . consult-buffer)
    ("C-x 4 b" . consult-buffer-other-window)
    ("C-x 5 b" . consult-buffer-other-frame)
-   ("C-x t b" . consult-buffer-other-tab)
    ("C-x r b" . consult-bookmark)
    ("C-x p b" . consult-project-buffer)
    ;; Registers
@@ -255,26 +300,40 @@ per buffer."
    ("M-s"     . consult-history)
    ("M-r"     . consult-history))
   :init
-  ;; `consult-register-window' and `consult-xref' are autoloaded, so
-  ;; these references do not load consult; it loads on first use.
+  ;; `consult-register-window' is autoloaded, so this reference does
+  ;; not load consult; it loads on first use.
   (advice-add #'register-preview :override #'consult-register-window)
   (setopt register-preview-delay 0.5)
-  (setopt xref-show-xrefs-function       #'consult-xref
-          xref-show-definitions-function #'consult-xref)
+  ;; The defcustom type check needs `consult-xref' defined, so set it
+  ;; once xref loads; the first `M-.' then already uses it.
+  (with-eval-after-load 'xref
+    (require 'consult-xref)
+    (setopt xref-show-xrefs-function       #'consult-xref
+            xref-show-definitions-function #'consult-xref))
   :config
+  ;; ripgrep has no `just' type, so `-- -t just' needs this definition.
+  (setopt consult-ripgrep-args
+          (concat consult-ripgrep-args " --type-add=just:{justfile,Justfile,.justfile,*.just}"))
   ;; Expensive previews (grep, files) wait longer before firing.
   (consult-customize
    consult-theme
    :preview-key '(:debounce 0.2 any)
    consult-ripgrep consult-git-grep consult-grep consult-man
-   consult-bookmark consult-recent-file consult-xref
+   consult-bookmark consult-recent-file
    consult-source-bookmark consult-source-file-register
    consult-source-recent-file consult-source-project-recent-file
    :preview-key '(:debounce 0.4 any))
   (setopt consult-narrow-key "<"))
 
-;;;; Embark
+;;;; Embark — actions on anything
 
+;;; @doc Context actions on the thing at point or the current candidate.
+;;; `C-.' (embark-act) opens a menu of actions for it (file, symbol,
+;;; region, buffer, URL, …); `C-;' (embark-dwim) runs the default action
+;;; directly. `C-h' after `C-.' makes the menu searchable. In the menu,
+;;; `i'/`w' insert or copy the candidate, `A' acts on every candidate and
+;;; `B' re-runs the input through another command. `C-h B' is a
+;;; searchable describe-bindings.
 (use-package embark
   :bind
   (("C-."   . embark-act)
@@ -283,11 +342,16 @@ per buffer."
   :init
   (setq prefix-help-command #'embark-prefix-help-command)
   :config
+  ;; Hide modelines in the transient embark collect/live buffers.
   (add-to-list 'display-buffer-alist
                '("\\`\\*Embark Collect \\(Live\\|Completions\\)\\*"
                  nil
                  (window-parameters (mode-line-format . none)))))
 
+;;; @doc Glue between embark and consult: `embark-export' (`C-c C-o' in
+;;; the minibuffer) turns grep results into a grep buffer, consult-line
+;;; into occur, files into dired and buffers into ibuffer. Exporting grep
+;;; results and pressing `C-x C-q' (wgrep) edits every match in place.
 (use-package embark-consult
   ;; Activates on the first consult command, the only time it matters.
   :after (embark consult)
@@ -297,6 +361,8 @@ per buffer."
 
 ;;;; Jump tools
 
+;;; @doc Jump to a visible char, word or line by typing a short label.
+;;; Bound under M-g next to the goto family; works across all frames.
 (use-package avy
   :bind
   (("M-g c" . avy-goto-char)
@@ -304,7 +370,7 @@ per buffer."
    ("M-g w" . avy-goto-word-1))
   :custom (avy-all-windows 'all-frames))
 
-(defun jotain-completion--zoxide-quiet-sentinel (fn &rest args)
+(defun my-completion--zoxide-quiet-sentinel (fn &rest args)
   "Silence the async \"zoxide add\" process spawned by `zoxide-run'.
 FN is the advised `zoxide-run'; ARGS are its arguments.  The process has
 no sentinel, so the default one echoes \"Process zoxide finished\" on
@@ -314,6 +380,9 @@ every `find-file'."
       (set-process-sentinel proc #'ignore))
     proc))
 
+;;; @doc Frecency-ranked directory jump via the zoxide CLI. Every
+;;; `find-file' records its directory; M-g z opens a file from a ranked
+;;; directory.
 (use-package zoxide
   ;; zoxide rides the wrapper PATH (nix/runtime-deps.nix); without it,
   ;; skip the find-file hook rather than fail on every file open.
@@ -328,32 +397,47 @@ every `find-file'."
    ("M-g M-z" . zoxide-find-file))
   :hook (find-file . zoxide-add)
   :config
-  (advice-add 'zoxide-run :around #'jotain-completion--zoxide-quiet-sentinel))
+  (advice-add 'zoxide-run :around #'my-completion--zoxide-quiet-sentinel))
 
 ;;;; In-buffer completion
 
-(when jotain-completion-free-tab
-  (setopt tab-always-indent t))
+;;; @doc TAB indents and completes: the newcomers-presets theme sets
+;;; `tab-always-indent' to `complete', so TAB indents the line and, once
+;;; it is indented, runs `completion-at-point'. A second TAB in the popup
+;;; accepts the candidate. `my-completion-free-tab' restores the stock `t'
+;;; (indent only).
+(use-package emacs
+  :ensure nil
+  :config
+  (when my-completion-free-tab
+    (setopt tab-always-indent t)))
 
 ;; Bind `completion-at-point', not the stock `complete-symbol': a remap
 ;; only fires for the command a key resolves to, so this is what lets
 ;; corfu-map's `<remap> <completion-at-point>' make the same key accept.
-(when jotain-completion-key
-  (keymap-global-set jotain-completion-key #'completion-at-point))
+(when my-completion-key
+  (keymap-global-set my-completion-key #'completion-at-point))
 
+;;; @doc In-buffer completion popup. It opens on its own only in
+;;; `my-completion-auto-modes' (default: programming modes), so prose
+;;; stays quiet. By default TAB and `C-M-i' (`my-completion-key')
+;;; each work twice: the first press opens the popup, the second inserts
+;;; the preselected top candidate (`corfu-insert', which also expands
+;;; snippets). RET is unbound in the popup, so Enter is always a newline
+;;; (`my-completion-free-return'). `M-n'/`M-p' move, `C-g' dismisses.
 (use-package corfu
   :hook (after-init . global-corfu-mode)
   :preface
   ;; corfu.el is not loaded at byte-compile time.
   (defvar corfu-map)
-  (defun jotain-completion--enable-auto ()
+  (defun my-completion--enable-auto ()
     "Turn on corfu's auto-popup in the current buffer.
 Must run before `corfu-mode' turns on, since its body reads `corfu-auto'
 once.  Major-mode hooks run first; `corfu-mode-hook' would be too late."
     (setq-local corfu-auto t))
   :init
-  (dolist (hook jotain-completion-auto-modes)
-    (add-hook hook #'jotain-completion--enable-auto))
+  (dolist (hook my-completion-auto-modes)
+    (add-hook hook #'my-completion--enable-auto))
   :custom
   (corfu-cycle t)
   ;; corfu's default `insert' commits the selected candidate when you
@@ -364,13 +448,13 @@ once.  Major-mode hooks run first; `corfu-mode-hook' would be too late."
   (corfu-preselect 'first)
   :config
   ;; REMOVE = t deletes the entry so the key falls through to other maps.
-  (when jotain-completion-free-return
+  (when my-completion-free-return
     (keymap-unset corfu-map "RET" t))
   ;; TAB in the popup: strict mode falls through to indentation; otherwise
   ;; use `corfu-insert' instead of corfu's `corfu-complete', which only
   ;; extends the prefix and skips the capf `:exit-function' (so snippets
   ;; would not expand).  "<tab>" too, so GUI and terminal behave alike.
-  (if jotain-completion-free-tab
+  (if my-completion-free-tab
       (progn
         (keymap-unset corfu-map "TAB" t)
         (keymap-unset corfu-map "<tab>" t))
@@ -379,20 +463,33 @@ once.  Major-mode hooks run first; `corfu-mode-hook' would be too late."
   ;; Same for `C-M-i', which reaches the popup through this remap.
   (keymap-set corfu-map "<remap> <completion-at-point>" #'corfu-insert))
 
+;;; @doc Sorts recently picked candidates first; persisted across
+;;; sessions by savehist. Bundled with corfu.
 (use-package corfu-history
   :ensure nil
   :after corfu
   :config (corfu-history-mode 1))
 
+;;; @doc Documentation panel beside the popup: a child frame with the
+;;; selected candidate's docstring or source location. Gated on
+;;; `my-completion-doc-popup'. The delay is (INITIAL . SUBSEQUENT):
+;;; a longer wait before it first appears so it does not flash, then a
+;;; quick refresh as you move between candidates. `M-t' toggles it.
+;;; Bundled with corfu.
 (use-package corfu-popupinfo
   :ensure nil
-  :when jotain-completion-doc-popup
+  :when my-completion-doc-popup
   :after corfu
   :functions (corfu-popupinfo-mode)
   :custom
   (corfu-popupinfo-delay '(1.0 . 0.5))
   :config (corfu-popupinfo-mode 1))
 
+;;; @doc Extra capfs. dabbrev, file path and keyword go on the global
+;;; `completion-at-point-functions', so they run as fallbacks after the
+;;; buffer-local major-mode capfs. `cape-elisp-symbol' is added only in
+;;; Elisp buffers, where it also completes inside comments and
+;;; docstrings.
 (use-package cape
   ;; The capfs are autoloaded; cape loads on first use.
   :defer t
@@ -400,26 +497,34 @@ once.  Major-mode hooks run first; `corfu-mode-hook' would be too late."
   :custom
   (cape-file-prefix '("~" "/" "./" "../"))
   :init
-  (when jotain-completion-fallbacks
+  (when my-completion-fallbacks
     (add-hook 'completion-at-point-functions #'cape-dabbrev)
     (add-hook 'completion-at-point-functions #'cape-file)
     (add-hook 'completion-at-point-functions #'cape-keyword))
-  (defun jotain-cape-setup-elisp ()
+  (defun my-cape-setup-elisp ()
     "Add `cape-elisp-symbol' as an Elisp fallback capf.
 Depth 90 puts it after `elisp-completion-at-point', so it only answers
 where the built-in returns nil: comments and docstrings."
     (add-hook 'completion-at-point-functions #'cape-elisp-symbol 90 t))
-  (add-hook 'emacs-lisp-mode-hook #'jotain-cape-setup-elisp)
-  (add-hook 'lisp-interaction-mode-hook #'jotain-cape-setup-elisp))
+  (add-hook 'emacs-lisp-mode-hook #'my-cape-setup-elisp)
+  (add-hook 'lisp-interaction-mode-hook #'my-cape-setup-elisp))
 
 ;; The theme turns the preview on everywhere; this opt-out wins over it
-;; (see `jotain-ui--keep-config-overrides').
-(unless jotain-completion-inline-preview
+;; (see `my-ui--keep-config-overrides').
+(unless my-completion-inline-preview
   (setopt global-completion-preview-mode nil))
 
+;;; @doc Inline completion preview (built-in): greys out the most likely
+;;; completion after point, drawn from the same capfs as the corfu popup.
+;;; The newcomers-presets theme enables `global-completion-preview-mode'
+;;; in every buffer. Gated on
+;;; `my-completion-inline-preview'. TAB (unless
+;;; `my-completion-free-tab') and `M-RET' accept the preview, `M-i'
+;;; its common prefix; RET stays a newline. Suppressed in comments and
+;;; strings, and sorted like corfu so it matches the popup's top row.
 (use-package completion-preview
   :ensure nil
-  :when jotain-completion-inline-preview
+  :when my-completion-inline-preview
   :defer t
   :functions (completion-preview-insert)
   :preface
@@ -428,7 +533,7 @@ where the built-in returns nil: comments and docstrings."
   (defvar completion-preview-idle-delay)
   (defvar completion-preview-inhibit-functions)
   (defvar corfu-sort-function)
-  (defun jotain-completion--preview-inhibit-in-comment ()
+  (defun my-completion--preview-inhibit-in-comment ()
     "Return non-nil inside a comment or string.
 Added to `completion-preview-inhibit-functions' so the ghost
 text does not appear where symbol completion is meaningless."
@@ -440,17 +545,19 @@ text does not appear where symbol completion is meaningless."
   ;; `C-i' is the TAB event.  Strict mode drops it so TAB only indents;
   ;; otherwise bind it explicitly rather than rely on the shipped default.
   ;; A visible popup wins regardless: corfu-map's TAB takes precedence.
-  (if jotain-completion-free-tab
+  (if my-completion-free-tab
       (keymap-unset completion-preview-active-mode-map "C-i" t)
     (keymap-set completion-preview-active-mode-map "C-i"
                 #'completion-preview-insert))
+  ;; Accept without TAB or RET.
   (keymap-set completion-preview-active-mode-map "M-RET"
               #'completion-preview-insert)
   ;; Match corfu's top row once corfu has loaded (it loads after init).
   (with-eval-after-load 'corfu
     (setopt completion-preview-sort-function corfu-sort-function))
+  ;; Suppress in comments/strings.
   (add-hook 'completion-preview-inhibit-functions
-            #'jotain-completion--preview-inhibit-in-comment))
+            #'my-completion--preview-inhibit-in-comment))
 
 (provide 'init-completion)
 ;;; init-completion.el ends here

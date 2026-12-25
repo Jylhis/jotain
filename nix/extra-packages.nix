@@ -1,8 +1,16 @@
 # Emacs packages Nix builds itself (absent from every archive), plus
-# built-in shims. Overlaid onto the package scope by nix/mk-overlay.nix.
-{ pkgs }:
+# overrides of archive packages: built-in shims and version
+# pins, plus the in-tree packages of nix/local-packages.nix and nix/world.nix's
+# treePackages. Overlaid onto the package scope by nix/mk-overlay.nix and
+# nix/emacs-package-set.nix.
+{
+  pkgs,
+  design,
+  treePackages ? (import ./world.nix { }).treePackages,
+  libs,
+}:
 
-efinal: _eprev:
+efinal: eprev:
 let
   # Emacs 31 ships newer xref/project/eglot/flymake in-tree, but
   # transitive `Package-Requires' (consult-eglot, eglot-tempel,
@@ -34,6 +42,31 @@ let
       SHIM
     '';
 
+  # The pins below are bumped by `just update-pkgs <name>` (local.updateTargets, via
+  # passthru.pins of emacsConfigPackages in nix/mk-overlay.nix): nix-update moves
+  # the rev to the head of the default branch.
+  followBranch = pkgs.nix-update-script { extraArgs = [ "--version=branch" ]; };
+
+  kotlinPin = {
+    version = "0.3.8-unstable-2026-10-31";
+    src = pkgs.fetchFromGitHub {
+      owner = "fwcd";
+      repo = "tree-sitter-kotlin";
+      rev = "d6af96d2e23ef0a8ff5ab512864378cf08fba311";
+      hash = "sha256-2tTfYl++2YheRTF5LP8vNKM2WSoW++q1GS+zBjX4tIw=";
+    };
+    passthru.updateScript = followBranch;
+  };
+  kotlinGrammar = pkgs.tree-sitter-grammars.tree-sitter-kotlin.overrideAttrs (old: {
+    inherit (kotlinPin) version src;
+    passthru = (old.passthru or { }) // kotlinPin.passthru;
+    # meta.position follows the description: restating it makes the position name this
+    # file, which update-pkgs edits.
+    meta = old.meta // {
+      description = "Tree-sitter grammar for Kotlin (pinned to main)";
+    };
+  });
+
   emptyElpaPackage =
     name:
     efinal.trivialBuild {
@@ -42,100 +75,112 @@ let
       src = shimSrc name;
     };
 in
-{
-  # `emacsWithPackagesFromUsePackage` lists `use-package` itself as a wanted
-  # package, which would put the ELPA copy ahead of the in-tree one.
-  use-package = emptyElpaPackage "use-package";
+pkgs.lib.mapAttrs (
+  _: dir: efinal.callPackage (libs + "/${dir}/package.nix") { emacsPackages = efinal; }
+) (import ./local-packages.nix // treePackages)
+// {
+  # See `emptyElpaPackage' above.
   xref = emptyElpaPackage "xref";
   project = emptyElpaPackage "project";
   eglot = emptyElpaPackage "eglot";
   flymake = emptyElpaPackage "flymake";
 
-  # The generated jylhis-{light,dark} themes are not committed upstream, so
-  # the generator runs here.
-  jylhis-emacs-themes = efinal.trivialBuild {
-    pname = "jylhis-emacs-themes";
-    version = "3.0.0-unstable-2026-09-23";
-    src = pkgs.fetchFromGitHub {
-      owner = "Jylhis";
-      repo = "design";
-      rev = "e24a796d090f56aced9a3f11a8763a3ba586b157";
-      hash = "sha256-kEBsdVLVxLDB5ZZBzxt4NY2SqmqskGM9r1y2xFULuZI=";
-    };
-    nativeBuildInputs = [ pkgs.bun ];
-    postUnpack = ''
-      export HOME="$TMPDIR"
-      (cd "$sourceRoot" && bun scripts/generate.mjs --out "$TMPDIR/generated")
-      mkdir emacs-src
-      cp -r "$TMPDIR/generated/platforms/emacs/." emacs-src/
-      cp -r "$sourceRoot/platforms/emacs/." emacs-src/
-      chmod -R u+w emacs-src
-      sourceRoot=emacs-src
-    '';
+  # MELPA bazel 20261206 crashes Emacs 31's native compiler
+  # (`wrong-type-argument sequencep boolean' in comp--native-compile).
+  # The byte-compiled .elc still loads; drop this once a snapshot
+  # native-compiles again.
+  bazel = eprev.bazel.overrideAttrs { ignoreCompilationError = true; };
+
+  # The Jylhis themes from the design system, the same tokens every other
+  # target is generated from.
+  jylhis-emacs-themes = pkgs.callPackage (design + "/nix/emacs.nix") {
+    inherit (efinal) trivialBuild;
   };
 
   claude-code-ide = efinal.trivialBuild {
     pname = "claude-code-ide";
     # Upstream cuts no tags; the Version header reads 0.3.0 in-dev.
-    version = "0.3.0-unstable-2026-09-14";
+    version = "0-unstable-2026-11-20";
     src = pkgs.fetchFromGitHub {
       owner = "manzaltu";
       repo = "claude-code-ide.el";
-      rev = "50a3d55262805d7207889ed429ff30da96fbf68b";
-      sha256 = "0dgccddi71gghjzw23y4d2k61dzjz5p0rvy91cxwgl7168z3pvxv";
+      rev = "3e742ae7da47ef61091cc45d0f9e11172c376431";
+      hash = "sha256-Rp5AeVdI+oV5FFDAaGk9a3WUX1PU4TlfGRtBv7kHaTw=";
     };
     packageRequires = with efinal; [
+      vterm
       websocket
       web-server
     ];
+    passthru.updateScript = followBranch;
   };
 
   # Wraps eglot's stdio servers in emacs-lsp-booster
   # (nix/runtime-deps.nix); wired in lisp/init-prog.el. Built-ins only.
   eglot-booster = efinal.trivialBuild {
     pname = "eglot-booster";
-    version = "0.1.0";
+    version = "0-unstable-2026-06-30";
     src = pkgs.fetchFromGitHub {
       owner = "jdtsmith";
       repo = "eglot-booster";
       rev = "510f579409627c333ef0e9157db713b1004da842";
-      sha256 = "0g9ld3dbhj7g5wbrbq21pp274givxpavc44zmql5fn7z93ir258y";
+      hash = "sha256-HhWR40j/WFcorp8QttXtOz5yxL1B4JUXL+9IuNpoND0=";
     };
+    passthru.updateScript = followBranch;
   };
 
-  combobulate = efinal.trivialBuild {
+  # kotlin-ts-mode follows tree-sitter-kotlin's main branch, and its
+  # `constant' and `string' font-lock rules name nodes (`null_literal',
+  # `interpolation_*_start') that the last release, 0.3.8, lacks: Emacs
+  # then warns `treesit-font-lock-rules-mismatch' and disables both.
+  # Upstream tags nothing after 0.3.8, so pin main. Drop this once
+  # nixpkgs ships a grammar with `interpolation_identifier_start'.
+  treesit-grammars = eprev.treesit-grammars // {
+    pins.tree-sitter-kotlin = kotlinGrammar;
+    with-all-grammars = eprev.treesit-grammars.with-grammars (
+      grammars:
+      pkgs.lib.filter (p: !(p.meta.broken or false)) (
+        pkgs.lib.attrValues (grammars // { tree-sitter-kotlin = kotlinGrammar; })
+      )
+    );
+  };
+
+  combobulate = efinal.trivialBuild rec {
     pname = "combobulate";
     version = "1.0.0";
     src = pkgs.fetchFromGitHub {
       owner = "mickeynp";
       repo = "combobulate";
-      rev = "69b74248aeaefa06ea0e4da6f93a65b51956820d"; # tag v1.0.0
-      sha256 = "0fnqwkd83ll5cbfp86pa20aifns0lm88xn4hm6dkml9kdbkivca5";
+      rev = "v${version}";
+      hash = "sha256-RbEd52oz0TqbqZDYjlClQFsXFRDqGnTdYoXSgdrk2Do=";
     };
+    passthru.updateScript = pkgs.nix-update-script { };
   };
 
   # Tree-sitter QML mode (lisp/init-lang-qml.el), using the bundled
   # `qmljs' grammar. Not on MELPA; built-ins only.
   qml-ts-mode = efinal.trivialBuild {
     pname = "qml-ts-mode";
-    version = "0.1";
+    version = "0-unstable-2025-06-01";
     src = pkgs.fetchFromGitHub {
       owner = "xhcoding";
       repo = "qml-ts-mode";
       rev = "b80c6663521b4d0083e416e6712ebc02d37b7aec";
-      sha256 = "079fj4vm8pyjfm62yba8r089rlhy725qm27b3fj4vx25s44vywjr";
+      hash = "sha256-WXK/CdFF9E2kG+uIios4HtKcEMhILS9MddJfVDeRLh0=";
     };
+    passthru.updateScript = followBranch;
   };
 
   # Emacs integration for the tagref CLI. Not on MELPA; built-ins only.
   tagref = efinal.trivialBuild {
     pname = "tagref";
-    version = "0.1.0";
+    version = "0-unstable-2026-01-13";
     src = pkgs.fetchFromGitHub {
       owner = "vedang";
       repo = "tagref.el";
       rev = "8356b83afee687b1d4011e6dc79716055aa20e7f";
-      sha256 = "0zki2d7c4vsaq68s9rac6zcr5q3gagpgdvrcshnkdniw7r8ph8ww";
+      hash = "sha256-nCN4UT482jYt1Czv9u5Tb+CS2TdM5aSRwUpvwk4TcX4=";
     };
+    passthru.updateScript = followBranch;
   };
 }

@@ -1,0 +1,109 @@
+.\" Assisted-by: Claude Code:claude-sonnet-5-5
+.Dd December 2, 2026
+.Dt CONVENTIONAL-COMMIT 7
+.Os
+.Sh NAME
+.Nm conventional-commit
+.Nd Conventional Commits prefix picker for the magit commit buffer
+.Sh DESCRIPTION
+.Nm
+is the project of the Emacs package
+.Sy conventional-commit .
+The command
+.Ic conventional-commit-insert
+sets the Conventional Commits prefix,
+.Ql type(scope)!: ,
+on the first line of the commit message in the current buffer.
+It asks for a type with completion, for a scope and whether the change is
+breaking.
+An empty scope leaves out the parentheses, and a breaking change adds the
+.Ql \&!
+mark.
+.Pp
+The scope candidates come from the staged paths, taken from
+.Ql git diff --cached --name-only ,
+and are listed most frequent first.
+A path maps to a scope as follows:
+.Bl -tag -width Ds
+.It Pa projects/<kind>/<name>/...
+The scope is
+.Ar name .
+.It Pa hosts/<h>/...
+The scope is
+.Ar h .
+.It Pa pkgs/by-name/xx/<p>/...
+The scope is
+.Ar p .
+.It Any other path
+The scope is its first path segment.
+.El
+.Pp
+A file in the root of the repository gives no scope.
+The prompt accepts any text, so a scope outside the candidates can be typed.
+.Pp
+When the first line already starts with a prefix, the command replaces that
+prefix and keeps the summary text.
+Otherwise it inserts the prefix.
+Point ends at the end of the first line.
+.Pp
+The package binds no key.
+The Emacs distribution
+.Pq Lk https://github.com/Jylhis/jotain
+installs the package from this directory and binds
+.Ql C-c C-v
+to the command in
+.Va git-commit-mode-map ,
+in
+.Pa lisp/init-vc.el .
+It needs Emacs 29.1 and
+.Sy magit .
+.Sh VARIABLES
+.Bl -tag -width Ds
+.It Va conventional-commit-types
+An alist of
+.Pq Ar type . description
+pairs.
+The default holds the Conventional Commits types:
+.Ql feat ,
+.Ql fix ,
+.Ql docs ,
+.Ql style ,
+.Ql refactor ,
+.Ql perf ,
+.Ql test ,
+.Ql build ,
+.Ql ci ,
+.Ql chore ,
+.Ql revert
+and
+.Ql security .
+The description shows beside each type in the completion list.
+.El
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa conventional-commit.el
+The package.
+.It Pa test/conventional-commit-test.el
+The ERT suite.
+It tests the pure helpers.
+.It Pa package.nix
+The Nix build, through
+.Pa platform/kit/elisp-lib.nix .
+.El
+.Sh EXAMPLES
+Run the tests and the lints:
+.Bd -literal -offset indent
+just test
+just lint-elisp
+.Ed
+.Pp
+Bind the command in a configuration:
+.Bd -literal -offset indent
+(use-package conventional-commit
+  :after magit
+  :bind (:map git-commit-mode-map
+              ("C-c C-v" . conventional-commit-insert)))
+.Ed
+.Sh SEE ALSO
+.Xr emacs 7 ,
+.Xr kit 7

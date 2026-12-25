@@ -1,5 +1,22 @@
 ;;; init-project.el --- Per-project commands and compile pickers -*- lexical-binding: t; -*-
 
+;; Copyright (C) 2026 Markus Jylhänkangas
+
+;; This file is not part of GNU Emacs.
+
+;; This program is free software; you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;; This program is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 ;;; Commentary:
 
 ;; project.el setup, plus two complementary answers to "which command do
@@ -16,10 +33,10 @@
 
 ;;;; project.el (built-in)
 
-(defcustom jotain-repositories-roots
+(defcustom my-repositories-roots
   (list "~/Developer" "~/Projects")
   "Roots whose immediate subdirectories are treated as repositories.
-Feeds `jotain-find-projects-and-switch' (C-x p P) and
+Feeds `my-find-projects-and-switch' (C-x p P) and
 `magit-repository-directories' (init-vc.el).  Missing roots are
 skipped."
   :type '(repeat directory)
@@ -27,11 +44,11 @@ skipped."
 
 (declare-function project-remember-project "project" (pr &optional no-write))
 
-(defun jotain-find-projects-and-switch ()
-  "Scan `jotain-repositories-roots', pick a project, remember and open it.
+(defun my-find-projects-and-switch ()
+  "Scan `my-repositories-roots', pick a project, remember and open it.
 Labels include the parent root, so same-named projects stay distinct."
   (interactive)
-  (let* ((dirs (cl-loop for root in jotain-repositories-roots
+  (let* ((dirs (cl-loop for root in my-repositories-roots
                         when (file-directory-p root)
                         nconc (directory-files root t "\\`[^.]" t)))
          (choices (cl-loop for d in dirs
@@ -42,7 +59,7 @@ Labels include the parent root, so same-named projects stay distinct."
                                           (file-name-directory d)))
                            collect (cons (format "%s (%s)" name parent) d))))
     (unless choices
-      (user-error "No project candidates under %s" jotain-repositories-roots))
+      (user-error "No project candidates under %s" my-repositories-roots))
     (let* ((pick (completing-read "Project: " choices nil t))
            (dir  (cdr (assoc pick choices))))
       (when dir
@@ -50,11 +67,16 @@ Labels include the parent root, so same-named projects stay distinct."
           (project-remember-project proj))
         (project-switch-project dir)))))
 
+;;; @doc Built-in project tracker. The extra root markers make a
+;;; directory with, e.g., `flake.nix` or `go.mod` a project root, even
+;;; without VCS or inside a larger repository. The project list lives
+;;; under var/. `C-x p P` scans `my-repositories-roots` to add and
+;;; open projects not yet known.
 (use-package project
   :ensure nil
-  :bind (:map project-prefix-map ("P" . jotain-find-projects-and-switch))
+  :bind (:map project-prefix-map ("P" . my-find-projects-and-switch))
   :custom
-  (project-list-file (jotain-var-file "projects.el"))
+  (project-list-file (my-var-file "projects.el"))
   (project-buffers-viewer 'project-list-buffers-ibuffer)
   ;; go.mod scopes gopls, `project-find-file' and `consult-ripgrep' to the
   ;; module, not the git root.  The deepest marker wins, so a module's
@@ -64,6 +86,10 @@ Labels include the parent root, so same-named projects stay distinct."
    '(".project" "package.json" "Cargo.toml" "pyproject.toml" "flake.nix"
      "devenv.nix" "go.mod" "settings.gradle.kts" "settings.gradle")))
 
+;;; @doc project.el backend for the Nix (and Guix) store: each store
+;;; directory is a project root, so `project-find-file` works while
+;;; reading a dependency's source. Store paths stay out of the saved
+;;; project list.
 (use-package project-nix-store
   :ensure nil
   :after project
@@ -74,8 +100,11 @@ Labels include the parent root, so same-named projects stay distinct."
   :config
   (add-to-list 'project-list-exclude #'project-nix-store-p))
 
-;;;; projection
+;;;; projection — per-project commands keyed off .dir-locals.el
 
+;;; @doc Per-project commands (configure, build, test, run, package,
+;;; install) under C-x P, auto-detected from Makefile/justfile/Cargo.toml
+;;; and friends and overridable from `.dir-locals.el`.
 (use-package projection
   :hook (after-init . global-projection-hook-mode)
   :bind-keymap ("C-x P" . projection-map)
@@ -89,22 +118,48 @@ Labels include the parent root, so same-named projects stay distinct."
                  projection-commands-install-project))
     (put sym 'safe-local-variable #'stringp)))
 
+;;; @doc Bridges projection with compile-multi: `C-x p RET` picks from
+;;; every named compile command available in this project.
 (use-package projection-multi
   :after projection
   :bind (:map project-prefix-map
               ("RET" . projection-multi-compile)))
 
+;;; @doc Embark actions on projection-multi entries.
 (use-package projection-multi-embark
   :after (embark projection-multi)
   :functions (projection-multi-embark-setup-command-map)
   :demand t
   :config (projection-multi-embark-setup-command-map))
 
-;;;; compile-multi
+;;;; compile-multi — named compile commands per major mode
 
+(defun my-project--compile-multi-config-safe-p (value)
+  "Return non-nil when VALUE is a safe `compile-multi-dir-local-config'.
+VALUE must be a proper list of conses whose cdr is a proper list of
+\(NAME . COMMAND) conses with both parts strings."
+  (and (proper-list-p value)
+       (seq-every-p
+        (lambda (entry)
+          (and (consp entry)
+               (proper-list-p (cdr entry))
+               (seq-every-p (lambda (cmd)
+                              (and (consp cmd)
+                                   (stringp (car cmd))
+                                   (stringp (cdr cmd))))
+                            (cdr entry))))
+        value)))
+
+;;; @doc Per-major-mode picker for named compile commands ("go test",
+;;; "pytest file", "nix flake check", …). Complements projection; neither
+;;; fully covers the other. `compile-multi-dir-local-config` is a safe
+;;; dir-local variable when it holds only (NAME . COMMAND) string pairs.
 (use-package compile-multi
   :defer t
   :commands (compile-multi)
+  :init
+  (put 'compile-multi-dir-local-config 'safe-local-variable
+       #'my-project--compile-multi-config-safe-p)
   :custom
   (compile-multi-config
    `((go-ts-mode   . (("go test"         . "go test ./...")
@@ -168,16 +223,19 @@ Labels include the parent root, so same-named projects stay distinct."
          ("cmake build"     . "cmake --build build")
          ("ctest"           . "ctest --test-dir build --output-on-failure"))))))
 
+;;; @doc Renders compile-multi pickers through consult.
 (use-package consult-compile-multi
   :after compile-multi
   :functions (consult-compile-multi-mode)
   :demand t
   :config (consult-compile-multi-mode))
 
+;;; @doc Nerd-font icons for compile-multi entries by command type.
 (use-package compile-multi-nerd-icons
   :after (compile-multi nerd-icons-completion)
   :demand t)
 
+;;; @doc Embark actions on compile-multi entries.
 (use-package compile-multi-embark
   :after (embark compile-multi)
   :functions (compile-multi-embark-mode)

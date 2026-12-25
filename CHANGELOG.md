@@ -1,398 +1,393 @@
 # Changelog
 
-All notable changes to jotain are documented in this file.
+All notable changes to emacs are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-The project has no tagged releases yet. Each version below stands for one era
-of the history, ending at the matching `era/*` git tag, with the date of the
-last commit of the era. Pending changes live as fragments in
-`.changes/unreleased/` and are managed with [changie](https://changie.dev).
+This project has no versioned releases, so entries are grouped by month.
+Entries up to 2026-11 were reconstructed from git history (first commit 2024-05-28).
 
-## 0.9.0 - 2026-11-19
+## [Unreleased]
 
-Era 9: port back, 2026-11-10 to 2026-11-19 (`era/9-port-back`). The work of
-0.8.1 returns to this repository, and the repository shrinks to one system
-and one build.
+## 2026-10
 
 ### Added
 
-- The 0.8.1 features arrive in this repository: repo-review, `devenv-shell`, Astro, Kotlin, the new language modes and the mergiraf and delta integrations
-- `services.jotain.users.<name>` (`module-system.nix`) builds the wrapped Emacs, the EDITOR and VISUAL scripts, `jotctl` and the dictionaries for one user and installs them in the user's profile. The Home Manager module takes them from there and keeps the config files and the daemon unit.
-- A flake dev shell (`nix develop`, or `nix-shell` through `shell.nix`) with the Nix tooling, linters, docs chain and language servers the config shells out to, plus `prek`, `convco` and `gitleaks`
-- `release.json` on the landing page of the website
-- Changelog tooling: fragments in `.changes/unreleased/` managed with changie, rendered into `CHANGELOG.md`, with user-visible highlights in `NEWS`
-- The `elisp-test` check writes a JUnit report of the ERT run
-- PR CI runs the ERT suite and the `cache-parity` check
-- ERT coverage for pull request review in repo-review
+- **Repo review:** `C-x p R` opens a whole-repository review queue with per-project Org queues and org-remark notes beside them. Entries whose `REVIEW_PATH` is absolute or escapes the review root are refused.
+- `devenv-shell` applies a project's dev environment to the current buffer, or to all project buffers with a prefix, without recording auto-activation trust.
+- Minibuffer completion for `M-x`, buffer switching and symbol help floats in a vertico-posframe child frame, toggled with `M-P`; terminals keep the plain minibuffer.
+- Astro support: `.astro` files open in `astro-ts-mode` with `astro-ls` wired into Eglot.
+- Opt-in `cpuTune` option and `just build-perf` build Emacs with `-O3` and CPU-specific flags.
 
 ### Changed
 
-- The Elisp floor is Emacs 31.1
-- The LikeC4 major mode is `jotain-likec4-mode`, so it follows the `jotain-` prefix rule
-- Commits follow Conventional Commits. `.pre-commit-config.yaml` runs gitleaks on staged files and a convco commit-msg check, and `.convco` maps the types to changelog sections.
-- GitHub Actions are pinned to full commit SHAs with the tag in a trailing comment
-- The PR preview builds `.#site-preview`, the site without the generated `/help/api/` reference, instead of the full `.#site`
-- The man page `jotain.7` and the design and review notes are written in mdoc
-- `AGENTS.md` and the README describe the reduced repository
+- The configuration is renamed to emacs-config: the Elisp prefix, environment variables and Nix module options change, and the old OpenRouter and eca option aliases are removed.
+- Emacs 31.1 is now the minimum version; Emacs 30 guards are dropped, many settings that merely restated defaults are deleted, and the Emacs 31 newcomers presets are enabled last so local overrides still win.
+- Fonts: Geist is the body font, GeistMono Nerd Font leads the default list, Fira Sans is preferred for variable-pitch text, and NixOS-only installs get BlexMono Nerd Font instead of falling back to DejaVu Sans Mono.
+- The Emacs themes and docs-site styles build from the in-tree design system instead of a separately pinned revision.
+- Website hosting moves from GitHub Pages to a Cloudflare Workers site.
+- Init-prog options live in a `jotain-prog` customize group, Eglot workspace settings are merged through one helper, and the idle garbage collection timer collects only after a quarter of the threshold has been consed.
+- Dependency updates (1 commit).
 
 ### Removed
 
-- Darwin support: the macOS Nix builds, `darwinModules.default`, the launchd service and the nix-darwin handling in the modules
-- aarch64-linux: the flake builds for x86_64-linux only
-- The terminal-only build: `emacs-nox`, `jotainEmacsPackagesNoGui` and `jotainEmacsNoGui`; the pgtk build is the only one
-- devenv: `devenv.nix`, `devenv.yaml`, `devenv.lock` and the `sync-devenv` workflow, replaced by the flake dev shell
-- `services.jotain.devenv.enable`: put `devenv` on the PATH with `home.packages` if you need the CLI
-- The nix-on-droid module (`module-nix-on-droid.nix`) and the `nixOnDroidModules` flake output
-- The ellsp and Elsa derivations
-- `scripts/bootstrap-agent-env.sh` and its SessionStart hook, together with `scripts/verify-locks.sh`
-- `TODO.md` and the tracked Claude Code settings
+- macOS support: the NS build, Homebrew patches, launchd agent and Darwin LSP entries are removed, leaving the pgtk and no-GUI Linux builds.
 
 ### Fixed
 
-- `services.jotain.spell.dictionaries` reaches jinx: a non-empty list sets `ASPELL_CONF` in the wrapped Emacs and the default is empty (bundled en/fi/de/fr). The option was a no-op before.
-- Links from the Info manual to docs-site routes resolve
-## 0.8.1 - 2026-11-19
+- Devenv auto-activation no longer blocks `find-file`; unknown trust is resolved by a background probe.
+- The Emacs wrapper no longer appends a trailing colon to `INFOPATH`, which the hardened binary wrapper rejected.
+- Markdown buffers stop shaking list items and keep markers and code fixed-pitch under mixed-pitch, and a void-variable error that left them without font lock is fixed.
+- `vc-dir-auto-hide-up-to-date` no longer triggers a type warning at startup on Emacs 31.1.
 
-Side branch: development inside a monorepo, 2026-10-11 to 2026-11-19
-(`era/8-side-monorepo`). The configuration lived in a monorepo next to other
-projects and for a while without the Jotain name. Only changes to the Emacs
-configuration and its docs are listed; commits to the other projects of the
-monorepo are left out.
+## 2026-09
 
 ### Added
 
-- repo-review (`lisp/repo-review.el`), wired into the config: review the files of a repository as a queue of read-only diffs
-- repo-review: review a Forge pull request or merge request (GitHub or GitLab) with `repo-review-pullreq`, bound to `C-x p V`
-- repo-review: save draft review comments on pull request diffs (`c`) and post them to GitHub or GitLab after a confirmation (`P`)
-- repo-review: mark files as viewed (`m`, `u`, `v`), show the count in the queue header, skip viewed files with `N`, and clear the mark of a file that changed since; `repo-review-mark-viewed-on-visit`
-- repo-review: optional gptel commands that draft a review comment for a diff line (`a`) and check a draft (`A`)
-- `devenv-shell` in `devenv.el` for per-buffer activation without trust
-- Astro support (astro-ts-mode and astro-ls), registered in the language matrix
-- Full Kotlin support. Eglot uses kotlin-lsp or kotlin-language-server, ktfmt formats on save, ktlint and detekt report through Flymake, dape debugs through kotlin-debug-adapter, `C-c C-t` runs Gradle tests and `C-c C-z` opens a REPL
-- KDL major mode for .kdl files, jq-mode for .jq files, and modes for GLSL, Gherkin, MDX, JSONC and build.zig.zon files
-- Flymake diagnostics from mandoc in man pages
-- `C-c ^ S` in smerge-mode re-resolves a conflicted file with mergiraf (`jotain-vc-mergiraf-solve`); mergiraf joins the wrapper PATH
-- Optional magit-delta (`jotain-magit-delta-enable`, off by default) renders magit diffs through delta
-- magit-land, a landing summary buffer with a queue section in magit-status. It stayed in the monorepo and is not part of 0.9.0.
-- `just info` builds the combined Info manual
-- A GPL-3.0-or-later header in every Lisp file
-- A standalone flake for the configuration, with the off-flake pins read from `flake.lock`
-- Install command, version and support section on the landing page of the docs site
+- Eglot wraps local language servers in emacs-lsp-booster, and rust-analyzer gets clippy-on-save settings.
+- Robot Framework support through `robot-mode`, with Eglot and formatting on save.
+- A `project-nix-store` backend treats each store directory as a project root, so `project-find-file` works inside the Nix store.
+- Each bundled Emacs package is individually buildable (for example `nix build .#emacs-packages.magit`), with an eval-only check that every declared package resolves.
+- `just update-pins` bumps the hand-pinned upstreams outside the lock file.
+- The site gains a `/packages/` page with live search over the generated API reference.
 
 ### Changed
 
-- The configuration is Linux-only
-- The Elisp floor is Emacs 31.1, and the `newcomers-presets` theme is enabled; settings equal to their defaults are dropped
-- Fonts follow the design system: Fira Sans for body text and IBM Plex Mono for code
-- The vendored design system assets move through versions 4.0 to 6.0
-- Claude models route to the direct Anthropic API with OpenRouter twins as fallback, and the gptel and eca model lists move to the 5.5 models
-- gptel defaults to the direct Claude backend (`claude-sonnet-5-5`, `ANTHROPIC_API_KEY`). The OpenRouter backend stays defined and selectable from the `C-c S` menu.
-- likec4-lsp fetches its npm dependencies with `importNpmLock` from the vendored lockfile, so it no longer pins an `npmDepsHash`
-- The NixOS and Home Manager modules reuse `pkgs` when it already has the overlay, instead of `pkgs.extend`, which built another nixpkgs instance per module
-- Open .h files as C, format Python with ruff, use lua-ts-mode for Lua
-- The Markdown notes and the README become mdoc pages
-- The docs site builds without the third-party API reference by default
-- ERT runs natively in `just test`
-
-### Removed
-
-- macOS-only Elisp: the `system-type` branches and the macOS paths and settings
-- The nix-on-droid module
-- Flake-era scripts and unused code
+- Emacs themes move to the design v2 survey themes and then to the single `jylhis-light` and `jylhis-dark` themes from design system 3.0.0.
+- TAB now indents and completes, with a second TAB accepting the selected candidate; `jotain-completion-free-tab` restores strict indent-only behaviour, and `C-M-i` inserts the preselected candidate.
+- Emacs 31's newcomers presets are ported into the config, and ffap, shr, bookmark, re-builder and apropos load lazily.
+- C-ish and markup modes move to tree-sitter: OCaml uses neocaml, Haskell uses haskell-ts-mode, Just uses just-ts-mode and HTML uses mhtml-ts-mode.
+- The documentation site moves from Cloudflare Workers to GitHub Pages, and pull request previews become downloadable workflow artifacts.
+- Dependency updates (1 commit).
 
 ### Fixed
 
-- Lists no longer shake in Markdown and Org; mixed-pitch faces are extended after load
-- The HTML manual ships its own `manual.css`, so it has a stylesheet where it is served outside the project site
-- Generated API reference pages get URL-safe file names, so symbols such as `consult--keep!` are served correctly
-- API docs: percent-encoded text fragments, unique shortdoc group anchors, rainbow depths 6 to 9 coloured
-- The `module-eval` check asserts that `EDITOR` is set and the graphical start target is wired; it used to compute both and pass regardless
-- `elisp-lint` covers every file in `lisp/`, including `repo-review.el` and any new Lisp file
-- `lisp/devenv.el` declares `devenv-env--pending` before `devenv-revoke` uses it, so the file byte-compiles cleanly on its own
-- devenv: log truncation no longer signals on multibyte output; pending buffers with `devenv-env-mode` off are skipped
-- Structurizr mode no longer stays inside a comment after a # line
-- exec-path-from-shell runs the login shell (`-l`), so the profile PATH is imported
-- Restarting an Org Babel session kills the old session buffer
-- The live language probe connects eglot under batch instead of queueing a hook, and the probes write JSON null instead of the string json-null
-- The benchmark and debug harnesses use named hooks, setopt and provide; nested loads are no longer double counted
-- Completion preview adopts corfu sort order after corfu loads; the `C-x j` which-key label is correct
-- Nix blank-line indentation ignores a trailing comment when it looks for an opener
-- Git status jump skips files deleted in the work tree; jj renames open the new path; magit-todos is enabled as documented; the git-stats modeline skips remote files
-- repo-review: deleted tracked files are not queued, and a rebuild checks the file list and the buffer kill before it touches the queue
-- A background dired refresh no longer asks to kill the diff-hl status process, and a prompt opened without a frame no longer locks the keyboard of the daemon
-- The modeline icon switch follows the selected frame, so a tty frame no longer disables icons on GUI frames of a mixed daemon
-- .scss files open in scss-mode; only plain CSS uses css-ts-mode, whose grammar cannot parse SCSS
-- IBM Plex Mono is selected on installs that have only the NixOS font package
+- Stale ELPA copies of xref, project, eglot and flymake no longer shadow Emacs 31's built-ins, fixing a startup error.
+- Eglot settings for rust-analyzer, gopls and yaml-language-server actually reach the servers, and eglot-booster no longer wraps remote TRAMP servers.
+- The doom-modeline version control segment no longer errors on every redisplay in a git worktree.
+- Org buffers no longer jump while typing list items, `go.work` is no longer a project root marker, and sops mode only starts when the binary exists.
 
 ### Security
 
-- repo-review refuses absolute paths, entries outside the review root and symlinks that lead out of it, and says why
-## 0.8.0 - 2026-10-09
+- TLS connections verify server certificates and reject weak Diffie-Hellman primes, and the Network Security Manager runs at its strictest level.
 
-Era 8: Jotain, current generation, 2026-04-07 to 2026-10-09
-(`era/8-jotain-current-generation`). The rewrite from `next` becomes main
-and grows into the full distribution.
+## 2026-08
 
 ### Added
 
-- The current layout: `early-init.el`, a small `init.el` and one `lisp/init-*.el` module per concern
-- Emacs built from `emacs.nix` with defaults that match nixpkgs and emacs-overlay, so default builds are binary-cache hits; a `cache-parity` check guards it
-- The full distribution (`jotainEmacsPackages`) with every tree-sitter grammar, and `nix/use-package.nix`, which maps `use-package` forms to `emacsPackages` automatically
-- Home Manager module: Jotain as a user daemon with `emacsclient`, a byte-compiled config, separate EDITOR and VISUAL scripts and the `jotctl` daemon command
-- NixOS, nix-darwin and nix-on-droid modules, and compatibility with nixpkgs 24.05 and newer
-- Module options for the ECA config, a secrets environment file, auth-source files and the SonarLint, Dockerfile LSP, 1Password, sops and Claude Code toggles
-- Flake checks: formatting, statix, deadnix, Elisp lint, compile and test, `module-eval`, `scanner-fidelity`, `eca-models-in-sync`, `emacs-packages-eval` and a failure on unresolved Emacs packages
-- `legacyPackages.emacs-packages` exposes every bundled Emacs package
-- Docs: module option reference, the `jotain.info` Info manual wired into the Emacs help system, a package reference generated from `;;; @doc` blocks, a keybindings page, an ergonomics chapter and a per-package Emacs Lisp API reference
-- A generated website on GitHub Pages with a landing page, a package search page and PR previews as artifacts
-- A per-language IDE feature evaluation engine with a generated language-support matrix (`just lang-matrix`, `just lang-eval-live`)
-- Jylhis design system themes (paper and roast), followed up to version 3.0.0
-- `devenv.el`: native devenv.sh integration with allow and revoke trust, a mode-line status and automatic use of language servers a project provides
-- Languages: Go (go-ts-mode, gopls tuning, dape, gotest), Zig, Bazel and Starlark, Meson, OCaml, Haskell, Just, QML for Quickshell, Robot Framework, Structurizr DSL, LikeC4, CUDA and C/C++ on tree-sitter
-- TypeScript, TSX and Python Eglot sessions routed through rassumfrassum; SonarLint; eglot-booster; rust-analyzer config and dape for cargo
-- AI: eca, tagref, gptel with a curated OpenRouter model list
-- Version control: magit, full Jujutsu (jj) support, git-stats counters in the modeline, `jotain-switch-git-status-buffer`, global diff-hl
-- Completion: Tempel snippets, cape capfs, vertico in a posframe, Embark workflows
-- Editing and UI: an emoji picker, a docker TUI with a podman or docker backend switch, async dired copies and dired-rsync, a window-resize repeat-map, which-key prefix labels, a DWIM `keyboard-quit`, mixed-pitch prose, `jotain-font-scale`
-- Spell checking with jinx and bundled aspell dictionaries
-- Org Babel as a notebook environment, a `C-c m` keymap for markdown-mode, and opt-in verb and casual modules
-- A Ghostty-based terminal through ghostel
-- `project-nix-store`, a project.el backend for the Nix store
-- `jotain-screenshot` and `just screenshot` for headless captures
-- Startup tooling: a benchmark recipe, the compiled fast launch (`just run-built-fast`) and the `run-built-debug-log` harness
-- Opt-in builds: ccache, the `cpuTune` perf build and lighter builds with curated grammars
-- `just update-pins` for the hand-pinned upstreams
-- The Emacs internals and Elisp knowledge base with its two skills
-- README, LICENSE and a contributor guide
+- **Org notebook:** Org Babel is set up with 18 languages, a trust-based evaluation prompt, inline image refresh and a `C-c b` prefix.
+- **Language support:** QML (`qml-ts-mode`, qmlls, qmlformat), CUDA (`cuda-ts-mode`), Structurizr DSL, and LikeC4 modes, plus a per-language registry, probes and a generated Language Support page.
+- Markdown-mode commands get a `C-c m` prefix for hiding markup, links, code blocks, preview and heading promotion.
+- An Org-based verb HTTP client under `C-c C-r`, and casual transient menus for dired, calc, isearch, ibuffer and Info.
+- A browsable per-package and per-symbol Emacs Lisp API reference generated from docstrings and served on the site.
+- `just showcase` headlessly captures UI scenes under both themes; per-file compile checks and a staged build are added.
+- Home Manager options `eca.settings`, `eca.environmentFile`, `services.jotain.authSources` and opt-in toggles for the 1Password, sops and Claude Code CLIs on the wrapper PATH.
 
 ### Changed
 
-- The baseline moves to Emacs 31: package defaults in May, the emacs-overlay `unstable` variant as the default in July, the 31.1 line in August
-- The Linux GUI build defaults to pgtk
-- npins gives way to flake-compat; `flake.lock` is the single source of input revisions
-- Startup drops from about 10 s to about 3 s by deferring eager loads; later passes defer more packages and built-ins
-- Package archives are never fetched at startup
-- treesit-auto is replaced by `major-mode-remap-alist`
-- envrc is replaced by the native devenv integration
-- Primary entry points move into the user-reserved `C-c` key space
-- TAB indents and completes, RET inserts a newline, `C-M-i` completes
-- The GNU Emacs `newcomers-presets` user options are adopted
-- GC is restored after startup with a guarded idle collection
-- CI splits into lean PR checks and a full validation run on main, on x86_64-linux only
-- `CLAUDE.md` merges into `AGENTS.md`
-- The docs site moves from Mintlify to a site generated from the repository
+- The default Emacs moves from the 31.0.91 pretest to the 31.1 release candidate.
+- Corfu no longer commits a candidate while typing and gains documentation popup and inline preview toggles; scrolling keeps point visible.
+- Dired confirms deletes with y or n, uses natural version sort and omits `.DS_Store`; C and C++ open in the tree-sitter modes.
+- Startup defers the login-shell PATH lookup and other eager work, and the menu bar stays visible.
+- Distribution builds fail and list any unresolved Emacs package, and the Emacs build matrix narrows to four variants.
 
 ### Removed
 
-- wakatime and activity-watch tracking; keyfreq stays
-- The jylhis Emacs fork input and the legacy GUI variants
-- treesit-auto, envrc, diminish and no-littering
-- The psychotherapist, games, mail and news menu items
-- The devenv Emacs stubs and old planning files
+- The wakatime and activity-watch integrations are removed, and Read Mail, Read Net News, Games and Getting New Versions disappear from the menu bar.
 
 ### Fixed
 
-- Opening a file was eight times slower with `global-treesit-auto-mode`
-- The daemon crashed at startup on a void `vc-git-root`
-- Clean installs bootstrap without `:vc` fallbacks or stale archives
-- Auto-dark picks the right theme order on macOS and enables a theme in terminal frames
-- Nerd icons show in dired; dired works on macOS without GNU ls
-- git-stats no longer races foreground git operations and counts changes independent of the locale
-- The doom-modeline worktree icon no longer causes a redisplay storm
-- `C-M-i` commits the selected candidate; the zoxide echo on find-file is silenced
-- Stale ELPA core packages no longer shadow Emacs 31 built-ins
-- The Emacs wrapper drops the trailing INFOPATH colon
-- devenv loads the shell environment, not the derivation environment, and activates without a subprocess
-- Eglot workspace configuration applies through the global default; eglot-booster leaves remote servers alone
-- Org list items and wrapped lines keep their indentation
-- emacsclient frames get the right variable-pitch font size
-- `custom.el` writes no longer raise a supersession prompt
+- TAB and backtab in dired use dirvish's own subtree commands, ending listing corruption, and the diff-hl dired autoload no longer empties listings.
+- Terminal frames where auto-dark cannot detect the appearance now load the configured theme, and opening a file no longer echoes a zoxide message.
+
+## 2026-07
+
+### Added
+
+- **Devenv integration:** a `C-c v` transient for tasks, builds and processes, native environment loading in place of direnv and envrc, `devenv-allow` and `devenv-revoke` trust management, and a mode-line indicator.
+- A Go module with `go-ts-mode`, gopls workspace settings, gotest, dape debugging and goimports formatting, and OCaml support with tuareg, dune and ocamllsp.
+- Eglot starts automatically for any project file whose language server is on the PATH, and a Messages notice appears when a classic mode has an available tree-sitter counterpart.
+- `jotain-screenshot`, exposed as an MCP tool, and a `just screenshot` recipe that renders the frame under Xvfb.
+- Static landing page and documentation site at jotain.j10s.io, assembled from the docs, Info manual, man pages and generated references.
+- Bootstrap scripts bring the config up in fresh containers and on Debian or Ubuntu without Nix.
+- `emacs-nox` and `run-built-debug` recipes, and a `run-built-debug-log` recipe mirroring messages and backtraces into `var/debug`.
+
+### Changed
+
+- **Completion redesign:** auto-popup only in code, RET always inserts a newline, TAB completes via `tab-always-indent`, Elisp comments and docstrings complete symbols, and spell-checking runs globally through jinx.
+- The default Emacs becomes emacs-overlay's unstable variant (the Emacs 31 pretest), and the Linux GUI build defaults to pgtk.
+- vterm is replaced by ghostel, and terminal support moves into an `init-terminal` module.
+- treesit-auto is removed and classic modes remap to tree-sitter variants through `major-mode-remap-alist`, falling back when a grammar is missing.
+- Keybinding moves avoid shadowing: git status jump to `C-x G`, jj to `C-x J`, gptel to `C-c s`/`C-c S`, eca to `C-c e`, claude-code-ide to `C-c q`, and `helpful-at-point` to `C-h .`.
+- Startup and GC tuning: lazier loading of consult, corfu and cape, byte-compiled `.elc` copies in the Home Manager deployment, and native compilation jobs scaled to half the cores.
+- Author-specific paths become `jotain-notes-directory` and `jotain-repositories-roots` options.
+- Design v2 themes and fonts (Zilla Slab, Hanken Grotesk, IBM Plex Mono) are adopted.
+- Dependency updates (4 commits).
+
+### Removed
+
+- The diminish package and the melpa-stable archive are removed.
+
+### Fixed
+
+- Spell-checking works out of the box with bundled English, Finnish, German and French dictionaries.
+- Devenv buffers layer PATH instead of replacing it, so rust-analyzer and cargo work.
+- Nix buffers no longer error on first Eglot load, TAB on a blank line in `nix-ts-mode` indents to the enclosing block, and the x86_64-darwin build is pinned to a supported nixpkgs.
+- Whitespace cleanup is skipped during super-save, and doom-modeline icons are shown only on graphical frames.
+
+## 2026-06
+
+### Added
+
+- **Language support:** Zig (`zig-ts-mode`, zls, zig fmt, compile entries), Bazel and Starlark with buildifier, and Meson file support.
+- tempel snippets with `M-+`/`M-*`, curated templates for six languages and eglot-tempel merged into one completion popup.
+- Jujutsu support through `vc-jj` and majutsu (`C-c j`), with a jj-aware modeline counter.
+- A `jotctl` command starts, stops, restarts and shows logs for the daemon on systemd or launchd.
+- A nix-on-droid module provides a terminal-only Emacs for Android.
+- Opt-in lighter builds: `emacs-lite` bundles only the grammars in use.
+- Guarded Emacs 31 quality-of-life settings (`kill-region-dwim`, readable ibuffer sizes, minibuffer-regexp-mode, window-tree transposes under `C-x W`).
+
+### Changed
+
+- OpenRouter becomes the default gptel backend, with direct Anthropic, Gemini and Ollama backends selectable and a curated model list.
+- Base Emacs builds realign with upstream nixpkgs, and the overlay composes emacs-overlay.
+- Native compilation is capped at three background jobs, scrolling is fast-but-imprecise, and savehist persists kill and search rings again.
+- Prose buffers use mixed-pitch-mode so Org tables stay aligned.
+- Dependency updates (4 commits).
+
+### Removed
+
+- The full jylhis Emacs package set is no longer a flake output while the fork still crashes.
+
+### Fixed
+
+- Emacs 30 ispell completion is disabled in text buffers, ending "No plain word-list found" errors.
+- The Docker dispatcher moves to `C-c w` so it no longer shadows dirvish.
+- The UI falls back to Modus themes when the Jylhis themes package is missing.
+
+## 2026-05
+
+### Added
+
+- **Git workflow:** `C-x C-g` jumps to files `git status` reports, the modeline shows uncommitted-change and commits-today counters, and a `docker` transient on `C-c d` drives podman by default.
+- **Project management:** `C-x p P` opens projects from `~/Projects`, `~/code` or `~/src` with tab-bar workspaces per project, and projects are labelled by their full parent path.
+- Multiple language servers run at once for TypeScript, TSX and Python through the rass multiplexer.
+- Dired copy, rename and link operations run asynchronously, and `C-c C-r` hands marked files to rsync.
+- Ergonomics: window-resize repeat map, regexp-replace-as-diff on `M-s R`, transpose-sentences and paragraphs, DWIM `C-g`, and a color emoji fallback with the `C-x 8 e` picker.
+- The eca editor code assistant and tagref integration, and a Keybindings reference with which-key labels.
+- A jylhis Emacs backend built from the Meson fork, selectable in the Home Manager, NixOS and nix-darwin modules.
+- A generated package reference documents every `use-package` block from `;;; @doc` markers.
+
+### Changed
+
+- Themes switch to `jylhis-paper` and `jylhis-roast` with Literata as variable-pitch font.
+- The default Emacs build moves from 30 to 31, sourced from emacs-overlay.
+- Org Babel asks before evaluating source blocks, and `M-j` and `C-c ;` get multi-line comment behaviour.
+- Built-in defaults are adopted: short answers, bookmark autosave, isearch match counts, and a keyboard-quit remap.
+- YAML buffers run `prog-mode-hook` but no longer inherit variable-pitch, wrapping or spell-checking from text-mode.
+- Emacs leaves the devenv shell, and CI runs light checks on pull requests and the full suite plus docs deploy on main.
+- Dependency updates (2 commits).
 
 ### Security
 
-- GnuTLS verification and the Network Security Manager are enforced
-- The editor wrappers refuse option injection
-- Org Babel asks before it evaluates code
-- Risky JavaScript LSP companions are opt-in
-- git-stats hardens its subprocess calls and its `.git` parsing
-- savehist no longer persists ring contents
-- CI: Cachix auth only on push events, hardened Pages workflow permissions, no PAT persisted in `.git/config`
-## 0.7.0 - 2026-04-07
-
-Era 7: the rewrite on `next`, 2026-04-01 to 2026-04-07
-(`era/7-next-rewrite`). A new configuration started from vanilla Emacs.
-
-### Added
-
-- A minimal `early-init.el` and `init.el`: no tool bar, no startup screen, `custom-file`, a Modus theme and nix-mode
-- `emacs.nix`, a source build of Emacs with Just targets for every cached variant, and a distribution layer with all tree-sitter grammars
-- A devenv shell with Nix formatting, treefmt and an Emacs Lisp module
-- Nix derivations for the ellsp language server and the Elsa CLI, disabled by default
-- `jotain-telemetry`, a PostHog usage telemetry module, disabled again within the week
-- Editor instrumentation with org-clock for a self-tracking stack
-- nix-ts-mode, markdown-mode, magit and a richer consult setup
-- Font preferences with fallbacks and Ghostty terminal compatibility
-- The first ERT tests
-- Mintlify docs under `docs/`, a guide to setting variables and a development journal
-- Claude Code agents, skills and a lint hook
-
-### Changed
-
-- `default.nix` is renamed `emacs.nix`
-- `defcustom` variables are set with `setopt`
+- Editor wrappers pass `--` before user arguments, and git-stats subprocesses disable fsmonitor and external diff drivers.
+- ESLint and Tailwind language servers are opt-in through `jotain-prog-enable-risky-js-lsp`.
 
 ### Fixed
 
-- A void `package-archives` at startup
-- A consult autoload error from a deleted preview hook
-- Darwin build defaults and the macport variant
-## 0.6.0 - 2026-04-01
+- Git stats work under non-English locales and during rebases or merges, and the status jump handles renames, deletions and unusual file names.
+- Blocked `.envrc` buffers no longer pop up on `find-file`.
+- The daemon no longer aborts on first run when a save fires before vc-git loads.
+- Single `C-g` aborts a minibuffer opened by `M-x TAB`.
 
-Era 6: Jotain, first generation, 2025-09-28 to 2026-04-01
-(`era/6-jotain-first-generation`). The configuration leaves the NixOS
-repository and gets its own flake; the repository is renamed to jotain on
-2025-10-20.
+## 2026-04
 
 ### Added
 
-- A flake with a formatter, a dev shell, overlays, a Home Manager module and a config package
-- CI that runs `nix flake check`, rolling FlakeHub publishing and Renovate
-- ERT tests and Home Manager (NMT) module tests, with suites for the programming and completion modules
-- Automatic extraction of package dependencies from `use-package` forms
-- All tree-sitter grammars from `pkgs.tree-sitter.allGrammars`
-- Completion: cape, kind-icon and history sorting
-- kkp, elec-pair, Gited, csv-mode, jinja2-mode, pdf-tools and a world clock
-- Docker and SonarLint language servers, Vue support and React through typescript-ts-mode
-- The Enlight dashboard
-- A theme that follows the system setting
-- An `ai.el` module with the claude-code-ide integration
-- A window split toggle and automatic creation of missing directories
-- Worktrees in the magit status buffer
-- macOS support through darwin-emacs and a multi-platform CI
-- A Mintlify documentation site
-- Claude Code workflows, agents turned into skills, MCP servers for the dev shell and speckit
-- `.editorconfig` and `.dir-locals.el`
+- **Vanilla rebuild:** a modular `init-*.el` configuration for completion, magit, eglot, gptel, org and Nix-provided packages, with package lists derived from `use-package` forms and a `just` workflow for run, debug, tty and check.
+- Emacs is built from source with Nix and bundles all tree-sitter grammars, with variants for GUI, nox, pgtk and macport.
+- A Home Manager `services.jotain` module runs the Emacs daemon under systemd or launchd, with an emacsclient desktop entry; `EDITOR` and `VISUAL` default to emacsclient.
+- `just bench` prints startup time, GC metrics and per-module require timing.
+- An Info manual with an HTML Nix option reference, and a Mintlify documentation site covering compilation, version control and configuration.
+- Dired gains wdired, diredfl, dired-narrow and dired-subtree.
+- Ghostty terminal support (xterm-ghostty, Kitty keyboard protocol, OSC 52), a ranked Nerd Font default list, and a consult configuration.
+- `M-x jotain-sonarlint` starts SonarLint as a secondary Eglot connection.
+- A telemetry mode batches usage events (sessions, time per mode, top commands, errors) to PostHog; it is switched off by default a few days later.
+- Time tracking through ActivityWatch, wakatime, keyfreq and org-clock-csv.
 
 ### Changed
 
-- The minimum Emacs version is 30.2, and the config adopts the Emacs 30 built-ins
-- Customizable variables are set with `setopt`
-- Symbols move from the `my/` and `jotain/` prefixes to `jotain-`
-- Themes: Modus themes 4, then Doom themes with doom-nord for dark mode
-- expand-region is replaced by expreg, and the dashboard by Enlight
-- The default `fill-column` is 100
-- The modules are self-contained and take an `emacsPackage` option
-- The Emacs fallback is the unstable pgtk variant
-- Yes-or-no prompts no longer use dialog boxes
+- Startup drops from about ten seconds to about three, and removing global-treesit-auto-mode cuts average `find-file` time from 2.4 s to 0.29 s.
+- The Nix layout settles on an overlay, `default.nix` and a thin flake, with the Emacs wrapper putting ripgrep, fd, git, direnv and coreutils on PATH.
+- no-littering is replaced by a `jotain-var-file` helper.
+- nix-ts-mode is pinned to the Nix-provided build so tree-sitter queries match.
+- Dependency updates (2 commits).
+
+### Fixed
+
+- macOS fixes: dired falls back to BSD ls, auto-dark detects appearance in terminal frames, and the macport variant builds.
+- Startup errors from missing modus-themes and GitHub-only packages are resolved.
+- Dired icons use the first installed Nerd Font; blocked `.envrc` errors stay quiet.
+- The Home Manager module installs the Emacs package and wraps it with an explicit init directory so the daemon never falls back to `~/.emacs.d`.
+
+## 2026-03
+
+### Added
+
+- **Rewrite:** all modules are removed and the configuration is rebuilt on a `lisp/` (built-in features) and `modules/` (third-party packages) split, with new `jotain-defaults` and `jotain-platform` modules and an architecture guide.
+- gptel multi-provider chat, apheleia, eglot-booster, combobulate, envrc, doom-modeline, indent-bars, pulsar, forge and git-timemachine.
+- Vue support through `vue-mode` and vue-language-server, and TS, TSX, JSX and JS files open in the built-in tree-sitter modes.
+- PDFs open in pdf-tools, and visiting a file in a missing directory creates it.
+- macOS builds via nix-darwin-emacs, and a Mintlify documentation site.
+
+### Changed
+
+- Fill column is 100 with a column indicator in prog buffers, region expansion uses expreg, and user options are set with `setopt`.
+- Buffers with the same name are disambiguated by directory (`src/index.ts`), and flymake diagnostics at point show via eldoc.
+- The development shell moves to devenv, and the Emacs base falls back to the unstable PGTK build first.
+- magit-todos loads on demand, and Elisp helpers move to the `jotain-utils-` prefix.
+- Dependency updates (2 commits).
 
 ### Removed
 
-- Obsidian support
-- bash-language-server
-- `config.nix` and the devJot CLI
-- The beads issue tracker and the org-mcp server
-- emacs-lsp-booster, which broke the Darwin build
-
-### Fixed
-
-- A typo in `early-init.el` that broke startup
-- Themes no longer blend when one is loaded over another
-- Child frames inherit the font; Nerd Font variants restore the icons
-- Infinite recursion in the Home Manager module
-- `platform-gui-p` and `platform-terminal-p` evaluate at call time
-- sops keybindings apply only in sops-mode
-- Faster Org agenda file discovery and font lookups
+- The Home Manager NMT checks, the VM check and the CI workflow are removed during the rewrite, leaving formatting and ERT checks.
 
 ### Security
 
-- A directory traversal in the file trust check
-## 0.5.0 - 2025-09-28
-
-Era 5: config inside the NixOS repository, 2025-05-20 to 2025-09-28
-(`era/5-nixos-repo`). The configuration is deployed with Home Manager from
-the owner's NixOS repository.
-
-### Added
-
-- An Emacs package and Home Manager module in the NixOS repository, with a GitHub workflow for Emacs
-- A modular config: `config/*.el` per concern (core, ui, completion, programming, git, writing, systems, ai) and helpers in `lisp/`
-- Org agenda files and Org tweaks
-- avy, dired omit, zoxide, compile-multi, dash-docs, web-mode and a vterm module build
-- Eglot with diagnostics integration and Flymake settings
-- AI tools: aider, GitHub Copilot with keybindings and Claude
-- A platform support system with an Android config
-- An application launcher
-- 1Password as an auth-source and Obsidian notes through obsidian.el
-- A minibuffer depth indicator
-- ERT tests
-
-### Changed
-
-- `init.el` becomes a literate `init.org` in June and a modular `init.el` again in July
-- GC is tuned for startup and reset afterwards
-- The default theme is light, with auto-dark switching
-- orderless is removed and magit-delta disabled
+- The trust check for local Emacs Lisp files uses `file-in-directory-p` instead of a string prefix match, closing a directory traversal bypass.
 
 ### Fixed
 
-- Middle mouse paste lands at the cursor (`mouse-yank-at-point`)
-- The minibuffer no longer uses `cursor-intangible-mode`
-- Font setup and several byte-compile warnings
-## 0.4.0 - 2024-07-20
+- Nerd-icons glyphs render again after moving to the split nerd-fonts set.
+- Theme switching unloads every previous theme cleanly, and child frames inherit the default font.
+- Sops key bindings apply only in sops-mode buffers, and pixel scrolling works in daemon and client sessions.
+- The Home Manager module no longer recurses infinitely with conditional fontconfig, and the darwin build avoids pulling stock Emacs.
 
-Era 4: standalone emacs.d, 2024-05-28 to 2024-07-20 (`era/4-emacs.d`).
-
-### Added
-
-- A new `~/.emacs.d` from scratch, with packages from straight.el and one `personal/setup-*.el` file per topic
-- LSP and DAP, tree-sitter, flycheck, projectile, treemacs and yasnippet
-- Setup files for Rust, Python, Go, Nix, PowerShell, JSON, Markdown, GitLab CI, Docker and Jupyter
-- A theme and a script that starts the server on macOS
-## 0.3.0 - 2017-08-14
-
-Era 3: own config again, 2017-08-13 to 2017-08-14 (`era/3-own-config`).
+## 2026-02
 
 ### Added
 
-- GLSL support
+- `jinja2-mode` for `.j2` and `.jinja2` files, and the claude-code-ide package on `C-c C-'`.
 
 ### Changed
 
-- The fork is replaced by a single `init.el` with a package list, a menu-bar file and a debugger file in `lisp/`
-## 0.2.0 - 2017-03-31
+- The theme follows the system appearance through auto-dark, with light and dark theme options, and the dark theme becomes doom-nord.
+- `load-theme` disables currently enabled themes first, so faces no longer blend.
+- The dashboard gains a Files section and yields to files opened at launch.
+- The Home Manager module no longer writes an inline `init.el`.
 
-Era 2: fork of an upstream emacs.d, 2017-03-31 (`era/2-upstream-fork`).
+### Fixed
 
-### Changed
+- Theme toggling moves to `C-c t` after modus-themes v4 removed its toggle command.
+- `platform-show-info` no longer freezes enumerating fonts.
+- tree-sitter-quint is excluded from the bundled grammars because it broke hash checks.
 
-- The config becomes a fork of Purcell's emacs.d with the old settings merged in
-- The README lists the fonts
-- Desktop save is disabled
-## 0.1.0 - 2017-03-30
-
-Era 1: dotfiles-era config, 2016-07-10 to 2017-03-30 (`era/1-dotfiles`).
+## 2026-01
 
 ### Added
 
-- The first `init.el`, kept with the dotfiles
-- gitignore-mode, dockerfile-mode, fic-mode, web-mode and evil-mode
-- C and C++: rtags, C++14 and clang-format
-- Python: autocompletion, linting and Python 3
-- Erlang support
-- emacsclient setup, copyright snippets, themes and helper scripts
+- An Enlight startup dashboard with the day's agenda, Downloads and project switching.
+- Eglot gains docker-langserver and sonarlint-ls, `csv-mode` with aligned columns, and a worktrees section in the Magit status buffer.
 
 ### Changed
 
-- Packages come from melpa-stable
-- A new base for the config on 2016-11-27, split into `lisp/init-*.el` files
-- The desktop session is disabled
+- The package requires Emacs 30.2 or newer, and every tree-sitter grammar from nixpkgs is installed without a hand-kept list.
+- Completion candidates sort by minibuffer history, and a shorter contributor guide plus an end-user Home Manager guide are written.
 
 ### Removed
 
-- ggtags, replaced by rtags
-- `.travis.yml`
+- bash-language-server and the broken sonarlint-ls package are no longer installed as runtime dependencies.
 
 ### Fixed
 
-- Opening files from the command line
-- A `cl` workaround and the `lexical-let` use
+- The Emacs wrapper extracts grammar names from both old and new nixpkgs naming.
+- The CSV separator list no longer splits fields on spaces.
+
+## 2025-12
+
+### Added
+
+- The gited package offers a dired-like interface for branches and tags, loaded after Magit.
+
+### Changed
+
+- The flake targets only Linux systems, and a `nix run` quick start lets the configuration be tried without installing.
+- Redundant `:ensure t` is dropped for Nix-provided packages, with a test checking `ensure` usage.
+
+## 2025-11
+
+### Added
+
+- **Jotain rewrite:** a Nix-packaged distribution with `jotain-core`, `jotain-editor`, `jotain-prog` and `jotain-tools` modules requiring Emacs 30.1, plus a `jot` CLI with doctor, eval and run.
+- An `M-SPC` leader keymap with Doom-style prefixes, and startup tuning of GC and file handlers.
+- Language modules for Python, JavaScript, Ruby, Perl, assembly, shell, Nix and build systems with LSP, tests and REPL support.
+- A worktree manager (later work-manager) creates, loads, removes and syncs git worktrees with JIRA-based branch names under `C-c w`.
+- `my/toggle-window-split` on `C-x j` flips two windows between side-by-side and stacked.
+- Runtime dependencies (tree-sitter grammars, LSP servers, CLI tools, fonts) are managed by Nix, with use-package forms scanned automatically to build the package list.
+- ERT suites for the programming and completion modules.
+
+### Changed
+
+- The earlier monolithic configuration is replaced and `package.el` reads no archives, so packages come only from Nix.
+- Built-in packages are marked `:ensure nil` and packages load lazily.
+- Contributor and user documentation is rewritten for the new layout.
+
+### Removed
+
+- The `config/` modules (including the 1Password, Android and per-project settings) and the platform detection and app-launcher files are removed.
+
+### Fixed
+
+- treesit-auto installs missing grammars, and embark-eldoc no longer raises a void-function error.
+- The dark titlebar works again on macOS, fonts install as individual Nix packages, and vterm loads only on Linux.
+
+## 2025-10
+
+### Added
+
+- Terminal Emacs receives richer key events through the kkp package, Corfu popups show kind icons, and electric-pair-mode is enabled.
+- Home Manager module tests, speed-tiered `check-instant`, `check-fast` and `check-full` recipes, and deadnix and statix in the dev shell.
+- A `config` flake package copies the configuration without tooling files.
+
+### Changed
+
+- The project is renamed Jotain, changing the flake overlays, module default and shell alias.
+- Cape file completion triggers on tilde and path prefixes, dabbrev needs three characters, and file and buffer completion use orderless.
+- Org agenda files are collected from several Notes directories with duplicates removed.
+- Helper functions are renamed (`my/display-ansi-colors`, `app-launchers-counsel-launcher`) and given autoloads.
+- The Obsidian integration is disabled and later removed.
+
+### Fixed
+
+- Flyspell no longer takes over `C-M-i`, so completion-at-point works.
+- The justfile detects the current Nix system so tests run on macOS and ARM Linux, and the dev shell uses an isolated home.
+
+## 2025-09
+
+### Added
+
+- An app-launcher module starts installed applications through completion.
+- 1Password auth-source integration with a configurable vault and one-hour credential cache.
+- Obsidian vault integration with completion-at-point.
+- A Nix flake with a Home Manager module that installs the configuration, and direnv support.
+
+### Changed
+
+- Themes load without a confirmation prompt, magit-todos is added, and symlinks are no longer resolved when visiting files.
+- Middle-mouse paste inserts at the cursor, and minibuffer depth is indicated.
+
+## 2025-08
+
+### Added
+
+- Platform detection with Android-specific settings, per-project settings and ERT platform tests.
+- Programming and variable-pitch font fallback chains applied across daemon and client sessions.
+
+### Changed
+
+- The configuration is split into per-topic `config/*.el` modules for core, completion, UI, programming, writing and git.
+
+## 2024-05
+
+### Added
+
+- Initial configuration: an `init.el` with per-topic `personal/setup-*.el` files for defaults, key bindings, completion, LSP, Git and languages such as Go, Python, Rust and Nix.
