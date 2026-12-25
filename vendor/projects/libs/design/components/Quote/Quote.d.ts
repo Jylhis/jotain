@@ -1,6 +1,6 @@
 import * as React from "react";
 
-export interface QuoteProps extends React.BlockquoteHTMLAttributes<HTMLQuoteElement> {
+export interface QuoteProps extends Omit<React.BlockquoteHTMLAttributes<HTMLQuoteElement>, "cite"> {
   /** Source line in mono below the quote, e.g. "Dieter Rams" */
   cite?: React.ReactNode;
   /** The quoted text, usually a <p> */

@@ -1,23 +1,17 @@
-export function Tag({ href, children, ...rest }) {
-  if (href) {
-    return (
-      <a className="ds-tag" href={href} {...rest}>
-        {children}
-      </a>
-    );
-  }
+export function Tag({ href, className, children, ...rest }) {
+  const El = href ? "a" : "span";
   return (
-    <span className="ds-tag" {...rest}>
+    <El className={"ds-tag" + (className ? " " + className : "")} href={href} {...rest}>
       {children}
-    </span>
+    </El>
   );
 }
 
-export function TagList({ tags, hrefFor }) {
+export function TagList({ tags, hrefFor, className, ...rest }) {
   const safeTags = Array.isArray(tags) ? tags : [];
   if (!safeTags.length) return null;
   return (
-    <ul className="ds-tag-list">
+    <ul className={"ds-tag-list" + (className ? " " + className : "")} {...rest}>
       {safeTags.map((t) => (
         <li key={t}>
           <Tag href={hrefFor ? hrefFor(t) : undefined}>{t}</Tag>

@@ -1,6 +1,7 @@
 import * as React from "react";
 
-export interface EmptyProps {
+export interface EmptyProps
+  extends React.HTMLAttributes<HTMLDivElement> {
   /** One plain sentence, such as "Nothing here yet." */
   children?: React.ReactNode;
   /** Optional single control */

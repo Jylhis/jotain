@@ -1,7 +1,7 @@
-export function Callout({ label, items, children, headingLevel = 3, ...rest }) {
+export function Callout({ label, items, children, headingLevel = 3, className, ...rest }) {
   const Heading = `h${headingLevel}`;
   return (
-    <div className="ds-callout" {...rest}>
+    <div className={"ds-callout" + (className ? " " + className : "")} {...rest}>
       {label ? <Heading className="ds-callout__label">{label}</Heading> : null}
       {items?.length ? (
         <ul>

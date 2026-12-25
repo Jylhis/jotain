@@ -9,7 +9,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   variant?: "primary" | "ghost" | "danger" | "link" | "search" | "icon";
   /** Shortcut hint shown inside the search variant, e.g. "/" */
   kbdHint?: string;
-  /** Sets aria-busy + disabled and appends a mono ellipsis — the system's spinner-free loading state */
+  /** Sets aria-busy and aria-disabled, ignores clicks and appends a mono ellipsis; the button keeps its focus */
   loading?: boolean;
   children?: React.ReactNode;
 }

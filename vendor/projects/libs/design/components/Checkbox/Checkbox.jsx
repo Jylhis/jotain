@@ -1,6 +1,8 @@
 import React from "react";
-import { FieldHelp } from "../Field/Field.jsx";
-export function Checkbox({
+import { FieldHelp, RequiredWord } from "../Field/Field.jsx";
+import { useMergedRef } from "../Modal/focus.js";
+// forwardRef, since React 18 does not pass ref as a prop.
+export const Checkbox = React.forwardRef(function Checkbox({
   label,
   help,
   error,
@@ -8,13 +10,18 @@ export function Checkbox({
   indeterminate = false,
   id,
   onChange,
+  required,
+  requiredLabel = "required",
   className,
+  children: _children,
   "aria-describedby": describedBy,
   ...rest
-}) {
+}, outerRef) {
+  // `children` is dropped: an <input> takes none, and `label` is the text.
   // The native box: keyboard, form value and screen readers come for free;
   // the drawn box follows the mode tokens. The whole label row is the touch target.
   const ref = React.useRef(null);
+  const setRef = useMergedRef(ref, outerRef);
   const reactId = React.useId();
   const inputId = id || reactId;
   const helpId = help || error ? `${inputId}-help` : undefined;
@@ -32,16 +39,20 @@ export function Checkbox({
     <div className="ds-check">
       <label className="ds-check__row" htmlFor={inputId}>
         <input
-          ref={ref}
+          ref={setRef}
           type="checkbox"
           id={inputId}
           className={"ds-check__input" + (className ? " " + className : "")}
           aria-describedby={[describedBy, helpId].filter(Boolean).join(" ") || undefined}
           onChange={handleChange}
+          required={required}
           {...rest}
           aria-invalid={error ? "true" : rest["aria-invalid"]}
         />
-        <span className="ds-check__label">{label}</span>
+        <span className="ds-check__label">
+          {label}
+          <RequiredWord required={required}>{requiredLabel}</RequiredWord>
+        </span>
       </label>
       <FieldHelp
         id={helpId}
@@ -53,4 +64,4 @@ export function Checkbox({
       />
     </div>
   );
-}
+});

@@ -1,10 +1,10 @@
-export function SkillMatrix({ groups }) {
+export function SkillMatrix({ groups, className, ...rest }) {
   const rows = Array.isArray(groups)
     ? groups
     : Object.entries(groups || {}).map(([label, items]) => ({ label, items }));
 
   return (
-    <dl className="ds-skills">
+    <dl className={"ds-skills" + (className ? " " + className : "")} {...rest}>
       {rows.map(({ label, items }) => (
         <div key={label} className="ds-skills__row">
           <dt className="ds-skills__key">{label}</dt>

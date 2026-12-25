@@ -6,27 +6,17 @@
 //   --out   write the bundle to <path> instead of ./_ds_bundle.js. Two runs
 //           from the same sources must agree byte-for-byte — that determinism
 //           gate (justfile's check-bundle) replaces the retired --check mode.
-import { root, version } from "./lib/source.mjs";
+import { cli } from "./lib/cli.mjs";
+import { root } from "./lib/source.mjs";
 import { rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-const args = process.argv.slice(2);
-if (args.includes("--help") || args.includes("-h")) {
-  console.log(
-    "make-bundle.mjs — build _ds_bundle.js from components/*/*.jsx.\nUsage: bun scripts/make-bundle.mjs [--out <path>] [-h | --help] [--version]",
-  );
-  process.exit(0);
-}
-if (args.includes("--version")) {
-  console.log(version());
-  process.exit(0);
-}
-const outIdx = args.indexOf("--out");
-const outArg = outIdx === -1 ? join(root, "_ds_bundle.js") : args[outIdx + 1];
-if (!outArg) {
-  console.error("--out requires a path argument");
-  process.exit(1);
-}
+const { out: outArg = join(root, "_ds_bundle.js") } = cli({
+  script: "make-bundle.mjs",
+  summary: "build _ds_bundle.js from components/*/*.jsx.",
+  usage: "[--out <path>]",
+  options: { "--out": "value" },
+});
 
 const NAMESPACE = "Jylhis"; // window.Jylhis — the global every components/*/preview.html reads
 const outPath = resolve(outArg);
@@ -67,9 +57,12 @@ writeFileSync(
 // The automatic runtime passes the key apart from props; keep it.
 const el = (type, props, key) =>
   R.createElement(type, key === undefined ? props : { ...props, key });
+// Static children arrive as one array. Spread them, or React asks for a key on each one.
+const els = (type, { children, ...props }, key) =>
+  R.createElement(type, key === undefined ? props : { ...props, key }, ...children);
 export const jsx = el;
-export const jsxs = el;
-export const jsxDEV = el;
+export const jsxs = els;
+export const jsxDEV = (type, props, key, isStatic) => (isStatic ? els : el)(type, props, key);
 export const Fragment = R.Fragment;
 `,
 );

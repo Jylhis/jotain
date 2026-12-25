@@ -419,7 +419,7 @@ export const emitDensityCss = (core) => {
     "/* Coarse pointers get the touch floor at default and compact density,",
     "   whatever the attribute says; comfortable is already above it. */",
     "@media (pointer: coarse) {",
-    '  :root,',
+    '  :root:not([data-density="comfortable"]),',
     '  [data-density="default"],',
     '  [data-density="compact"] {',
     `    --cell-h: ${d.coarsePointerFloor};`,

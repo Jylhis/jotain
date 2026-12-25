@@ -5,7 +5,8 @@ export interface Step {
   note?: React.ReactNode;
 }
 
-export interface StepsProps {
+export interface StepsProps
+  extends React.HTMLAttributes<HTMLOListElement> {
   /** Plain strings, or {title,note} objects */
   steps?: (string | Step)[];
   /** Zero-based index of the current step */

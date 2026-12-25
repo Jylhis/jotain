@@ -218,9 +218,6 @@ const buildCore = (base, version) => {
       ...(fluid ? { fluidSize: `clamp(${dim(fontSize)}, ${fluid.preferred}, ${fluid.max})` } : {}),
     };
   }
-  // Deprecated --type-scale-N: index N names the style it aliases.
-  typography.scaleAliases = T.scaleAliases;
-  typography.scale = T.scaleAliases.map((n) => parseFloat(typography.styles[n].fontSize));
   typography.scaling = {
     ...T.scaling,
     readableFloor: dim(base.type["readable-min"].$value),

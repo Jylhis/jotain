@@ -36,10 +36,10 @@ export function Sidenote(props) {
   );
 }
 
-export function SidenoteRef({ number, href, children, ...rest }) {
+export function SidenoteRef({ number, href, className, children, ...rest }) {
   const n = children ?? number;
   return (
-    <sup className="ds-sidenote__ref" {...rest}>
+    <sup className={"ds-sidenote__ref" + (className ? " " + className : "")} {...rest}>
       {href ? <a href={href}>{n}</a> : n}
     </sup>
   );

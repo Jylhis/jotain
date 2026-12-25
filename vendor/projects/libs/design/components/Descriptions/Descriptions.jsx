@@ -1,7 +1,12 @@
-export function Descriptions({ title, items = [], columns = 1 }) {
+export function Descriptions({ title, items = [], columns = 1, headingLevel = 3, className, style, ...rest }) {
+  const Heading = `h${headingLevel}`;
   return (
-    <div className="ds-descriptions" style={{ "--ds-desc-cols": columns }}>
-      {title ? <h3 className="ds-descriptions__title">{title}</h3> : null}
+    <div
+      className={"ds-descriptions" + (className ? " " + className : "")}
+      style={{ "--ds-desc-cols": columns, ...style }}
+      {...rest}
+    >
+      {title ? <Heading className="ds-descriptions__title">{title}</Heading> : null}
       <dl className="ds-descriptions__list">
         {items.map((it, i) => (
           <div

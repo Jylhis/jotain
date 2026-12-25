@@ -1,7 +1,7 @@
 import * as React from "react";
 
 export interface SliderProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "defaultValue" | "onChange"> {
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "children" | "value" | "defaultValue" | "onChange"> {
   /** Lowercase mono label */
   label: string;
   /** Controlled value */

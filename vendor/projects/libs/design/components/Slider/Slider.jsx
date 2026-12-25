@@ -35,9 +35,11 @@ export function Slider({
   errorLabel,
   className,
   style,
+  children: _children,
   "aria-describedby": describedBy,
   ...rest
 }) {
+  // `children` is dropped: an <input> takes none.
   // Native range input; the current reading sits in an <output> beside the
   // label, in the numeric face, so the value never rests on the thumb alone.
   const reactId = React.useId();

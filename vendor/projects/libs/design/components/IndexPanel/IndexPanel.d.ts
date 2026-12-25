@@ -13,8 +13,9 @@ export interface IndexItem {
 
 export interface IndexPanelProps
   extends Omit<React.DialogHTMLAttributes<HTMLDialogElement>, "onClose"> {
+  ref?: React.Ref<HTMLDialogElement>;
   open: boolean;
-  /** Called after Escape, the close button or a backdrop click */
+  /** Called after Escape, the close button or a backdrop click; the parent sets open=false, or the panel opens again */
   onClose?: () => void;
   items?: IndexItem[];
   /** Pinned under the list: the theme Segmented, a key hint */
@@ -23,7 +24,7 @@ export interface IndexPanelProps
   label?: string;
   /** Accessible name of the close button; default "close" */
   closeLabel?: string;
-  /** Called with the row's href when a row is clicked, before the panel closes; preventDefault for SPA routing */
+  /** Called with the row's href on a plain click on a row, before the panel closes, never for a modified or non-primary one; preventDefault for SPA routing */
   onNavigate?: (href: string, item: IndexItem, event: React.MouseEvent<HTMLAnchorElement>) => void;
   /** Added to the dialog's own classes */
   className?: string;
@@ -48,7 +49,7 @@ export interface IndexButtonProps extends React.ButtonHTMLAttributes<HTMLButtonE
 /** The button that opens the IndexPanel: aria-expanded, aria-controls, a key hint. */
 export declare function IndexButton(props: IndexButtonProps): React.JSX.Element;
 
-/** Binds the bare "i" key to onTrigger; fields, repeats and IME composition are ignored. */
+/** Binds the bare "i" key to onTrigger; fields (also in a shadow tree), typeahead widgets, repeats, IME composition and an open overlay are ignored. */
 export declare function useIndexHotkey(
   onTrigger: () => void,
   options?: { key?: string; enabled?: boolean },

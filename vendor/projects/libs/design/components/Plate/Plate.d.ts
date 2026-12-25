@@ -1,6 +1,7 @@
 import * as React from "react";
 
-export interface PlateProps {
+export interface PlateProps
+  extends React.HTMLAttributes<HTMLDivElement> {
   /** Left label in the head strip, lowercase mono */
   corner?: React.ReactNode;
   /** Right label in the head strip */

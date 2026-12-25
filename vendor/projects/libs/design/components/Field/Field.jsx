@@ -32,6 +32,18 @@ export function FieldHelp({
   );
 }
 
+// The visible mark of a required control: the plain word after its label, in the label voice, so
+// nobody has to know what a sign means. The control's own `required` attribute already tells
+// assistive technology, so the word is hidden from it.
+export function RequiredWord({ required, children = "required" }) {
+  if (!required) return null;
+  return (
+    <span className="ds-required" aria-hidden="true">
+      {children}
+    </span>
+  );
+}
+
 export function Field({
   label,
   help,
@@ -42,6 +54,8 @@ export function Field({
   textarea = false,
   className,
   children,
+  required,
+  requiredLabel,
   "aria-describedby": describedBy,
   ...rest
 }) {
@@ -63,6 +77,7 @@ export function Field({
     <div className="ds-field">
       <label className="ds-field__label" htmlFor={inputId}>
         {label}
+        <RequiredWord required={required}>{requiredLabel}</RequiredWord>
       </label>
       <InputTag
         className={"ds-field__input ds-input ds-input--" + shape + (className ? " " + className : "")}
@@ -70,6 +85,7 @@ export function Field({
         type={isTextarea ? undefined : type}
         aria-invalid={error ? "true" : undefined}
         aria-describedby={[describedBy, helpText ? helpId : null].filter(Boolean).join(" ") || undefined}
+        required={required}
         {...rest}
       ></InputTag>
       {/* The explain line always renders. It holds its height whether or not

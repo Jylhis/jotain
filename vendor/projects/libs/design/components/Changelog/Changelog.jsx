@@ -1,6 +1,6 @@
-export function Changelog({ entries = [] }) {
+export function Changelog({ entries = [], className, ...rest }) {
   return (
-    <div className="ds-log">
+    <div className={"ds-log" + (className ? " " + className : "")} {...rest}>
       {entries.map((entry, index) => (
         <div key={`${entry.date}|${entry.ref ?? ""}|${index}`} className="ds-log__entry">
           <span className="ds-log__date">{entry.date}</span>

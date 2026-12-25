@@ -10,9 +10,11 @@ function pageWindow(page, pageCount, siblings) {
   return items;
 }
 
+const whole = (n, or) => (Number.isFinite(Number(n)) ? Math.round(Number(n)) : or);
+
 export function Pagination({
-  page,
-  pageCount,
+  page: pageProp,
+  pageCount: countProp,
   hrefFor = (n) => `#page-${n}`,
   siblings = 1,
   "aria-label": ariaLabel = "pagination",
@@ -22,7 +24,10 @@ export function Pagination({
   className,
   ...rest
 }) {
+  // A page read from a URL is a string, and may be out of range.
+  const pageCount = whole(countProp, 0);
   if (pageCount <= 1) return null;
+  const page = Math.min(pageCount, Math.max(1, whole(pageProp, 1)));
   const prev = page > 1;
   const next = page < pageCount;
   const entries = pageWindow(page, pageCount, siblings).map((item, i) =>

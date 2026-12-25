@@ -1,10 +1,10 @@
 // A modified or non-primary click is the browser's: open in a new tab, download.
 const plain = (e) => e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
 
-export function Breadcrumb({ items, onNavigate, label = "Breadcrumb" }) {
+export function Breadcrumb({ items, onNavigate, label = "Breadcrumb", className, ...rest }) {
   const safeItems = items || [];
   return (
-    <nav className="ds-breadcrumb" aria-label={label}>
+    <nav className={"ds-breadcrumb" + (className ? " " + className : "")} aria-label={label} {...rest}>
       {safeItems.map((item, i) => {
         const last = i === safeItems.length - 1;
         return (

@@ -70,7 +70,7 @@ function ColumnsNavbar({
   );
 }
 
-// Escape and a press outside close the open <details> menu (script only).
+// Escape, a press outside and focus that moves on close the open <details> menu (script only).
 function useMenuDismiss(menuRef, menuOpen) {
   React.useEffect(() => {
     const menu = menuRef.current;
@@ -84,11 +84,17 @@ function useMenuDismiss(menuRef, menuOpen) {
     const onDown = (e) => {
       if (!menu.contains(e.target)) menu.open = false;
     };
+    // The open sheet covers the page below the bar, so it closes when Tab leaves it.
+    const onOut = (e) => {
+      if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false;
+    };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
+    menu.addEventListener("focusout", onOut);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown);
+      menu.removeEventListener("focusout", onOut);
     };
   }, [menuRef, menuOpen]);
 }

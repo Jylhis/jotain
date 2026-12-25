@@ -1,5 +1,5 @@
 import React from "react";
-import { FieldHelp } from "../Field/Field.jsx";
+import { FieldHelp, RequiredWord } from "../Field/Field.jsx";
 export function RadioGroup({
   legend,
   name,
@@ -11,6 +11,10 @@ export function RadioGroup({
   disabled = false,
   error,
   errorLabel,
+  required = false,
+  requiredLabel = "required",
+  className,
+  ...rest
 }) {
   // A fieldset of native radios: arrow keys, one tab stop and the group name
   // are the browser's. `value` makes it controlled, `defaultValue` does not.
@@ -25,11 +29,17 @@ export function RadioGroup({
   }, [tooFew]);
   return (
     <fieldset
-      className={"ds-radios" + (direction === "row" ? " ds-radios--row" : "")}
+      className={
+        "ds-radios" + (direction === "row" ? " ds-radios--row" : "") + (className ? " " + className : "")
+      }
       disabled={disabled}
-      aria-describedby={errorId}
+      {...rest}
+      aria-describedby={[rest["aria-describedby"], errorId].filter(Boolean).join(" ") || undefined}
     >
-      <legend className="ds-radios__legend">{legend}</legend>
+      <legend className="ds-radios__legend">
+        {legend}
+        <RequiredWord required={required}>{requiredLabel}</RequiredWord>
+      </legend>
       <div className="ds-radios__options">
         {options.map((opt, i) => {
           const val = typeof opt === "string" ? opt : opt.value;
@@ -45,6 +55,7 @@ export function RadioGroup({
                   className="ds-check__input"
                   name={group}
                   value={val}
+                  required={required || undefined}
                   checked={checked}
                   defaultChecked={value === undefined ? defaultValue === val : undefined}
                   disabled={typeof opt === "string" ? undefined : opt.disabled}

@@ -1,7 +1,7 @@
 import * as React from "react";
 
 export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>, "aria-label"> {
-  /** current page, 1-based */
+  /** current page, 1-based; rounded and kept inside 1 to pageCount */
   page: number;
   /** total number of pages */
   pageCount: number;

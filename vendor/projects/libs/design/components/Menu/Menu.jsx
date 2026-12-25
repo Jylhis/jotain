@@ -1,4 +1,5 @@
 import React from "react";
+import { Icon } from "../Icon/Icon.jsx";
 import { Popover } from "../Popover/Popover.jsx";
 
 const enabledItems = (panel) => [
@@ -19,9 +20,12 @@ const step = (key, at, n) => {
 };
 
 // Typeahead: the next item whose label starts with the typed prefix. A single
-// letter starts after the focused item, so repeating it cycles.
-const seek = (list, at, prefix) => {
+// letter starts after the focused item, and a repeated letter that no label
+// starts with counts as that single letter, so repeating it cycles.
+const seek = (list, at, typed) => {
   const n = list.length;
+  const repeated = /^(.)\1+$/.test(typed) && !list.some((el) => itemText(el).startsWith(typed));
+  const prefix = repeated ? typed[0] : typed;
   const from = prefix.length === 1 ? at + 1 : Math.max(at, 0);
   for (let k = 0; k < n; k++) {
     const i = (from + k) % n;
@@ -30,7 +34,7 @@ const seek = (list, at, prefix) => {
   return null;
 };
 
-export function Menu({ trigger, label, items = [], align = "start" }) {
+export function Menu({ trigger, label, items = [], align = "start", className, triggerClassName, ...rest }) {
   // A Popover with role="menu": arrow keys walk the items, Home/End jump,
   // letters jump by label, Tab or choosing an item closes the menu, and
   // ArrowDown/ArrowUp on the trigger open it on the first/last item.
@@ -79,14 +83,6 @@ export function Menu({ trigger, label, items = [], align = "start" }) {
     e.preventDefault();
     list[next].focus();
   };
-  // Focus that leaves the panel (a click elsewhere, assistive technology)
-  // closes the menu; the trigger itself is left to the native toggle.
-  const onBlur = (e) => {
-    const panel = e.currentTarget;
-    const to = e.relatedTarget;
-    if (!to || panel.contains(to) || to.getAttribute("aria-controls") === panel.id) return;
-    if (panel.matches(":popover-open")) panel.hidePopover();
-  };
   return (
     <Popover
       trigger={trigger}
@@ -95,7 +91,8 @@ export function Menu({ trigger, label, items = [], align = "start" }) {
       align={align}
       onOpenChange={onOpenChange}
       triggerProps={{ onKeyDown: onTriggerKeyDown }}
-      panelProps={{ onKeyDown, onBlur, className: "ds-menu" }}
+      triggerClassName={triggerClassName}
+      panelProps={{ ...rest, onKeyDown, className: "ds-menu" + (className ? " " + className : "") }}
     >
       {(close) =>
         items.map((it, i) => {
@@ -103,6 +100,7 @@ export function Menu({ trigger, label, items = [], align = "start" }) {
           const cls = "ds-menu__item" + (it.destructive ? " ds-menu__item--destructive" : "");
           const body = (
             <>
+              {it.destructive ? <Icon name="warning" /> : null}
               <span className="ds-menu__label">{it.label}</span>
               {it.kbd ? <kbd className="ds-kbd">{it.kbd}</kbd> : null}
             </>

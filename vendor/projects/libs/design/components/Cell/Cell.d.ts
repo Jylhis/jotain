@@ -1,6 +1,7 @@
 import * as React from "react";
 
-export interface CellProps {
+export interface CellProps
+  extends Omit<React.HTMLAttributes<HTMLElement>, "onClick"> {
   /** The record's name — set in mono, in a fixed column */
   label: React.ReactNode;
   /** Optional second line under the label */
@@ -13,6 +14,8 @@ export interface CellProps {
   onClick?: React.MouseEventHandler;
   /** Affordance glyph on an interactive row, in the rule colour so it reads in grayscale */
   affordance?: string;
+  /** The selected record of a list: selection ground, marker and aria-current="true" */
+  selected?: boolean;
   /** Set the value in the mono face */
   mono?: boolean;
   /** Set the value in the numeric mono face, tabular */

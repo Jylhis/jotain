@@ -10,7 +10,8 @@ export interface EntryGridItem {
   badge?: React.ReactNode;
 }
 
-export interface EntryGridProps {
+export interface EntryGridProps
+  extends React.HTMLAttributes<HTMLUListElement> {
   items?: EntryGridItem[];
   columns?: number;
 }

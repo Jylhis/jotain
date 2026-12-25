@@ -5,7 +5,8 @@ export interface SegmentedOption {
   label: React.ReactNode;
 }
 
-export interface SegmentedProps {
+export interface SegmentedProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, "onChange"> {
   /** Plain strings, or {value,label} pairs */
   options?: (string | SegmentedOption)[];
   value?: string;

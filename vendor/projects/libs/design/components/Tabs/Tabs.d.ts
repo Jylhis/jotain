@@ -18,7 +18,7 @@ export interface TabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "o
   value?: string;
   /** fires with the newly selected tab id on click or arrow-key move */
   onChange?: (id: string) => void;
-  /** both variants are flat tabs with a 2px rule under the selected tab; rail is kept for compatibility */
+  /** both variants are folder tabs: raised keys, the selected one joined to its panel; rail is kept for compatibility */
   variant?: "folder" | "rail";
 }
 

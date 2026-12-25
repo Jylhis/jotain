@@ -10,7 +10,7 @@
 /* Border-colour shorthands (top right bottom left) for the pressable bevel.
    Raised is lit top-left, shaded right, with the bevel-edge line under it
    (3px on a Button, see --border-bevel-edge); pressed inverts. Only
-   pressables use them; a field is the inverse (--ds-bevel-pressed). */
+   pressables use them; a field takes --ds-edge-field. */
 :root,
 [data-mode] {
   --ds-bevel-raised: var(--color-bevel-hi) var(--color-bevel-lo) var(--color-bevel-edge)
@@ -21,6 +21,73 @@
     var(--color-primary-hi);
   --ds-bevel-primary-pressed: var(--color-primary-lo) var(--color-primary-hi)
     var(--color-primary-hi) var(--color-primary-lo);
+  /* A recessed field edge: dark on top and left in Paper, dim there in Amber. Both inks keep 3:1
+     against the page and the panels, so all four edges show in both modes. */
+  --ds-edge-hi: light-dark(var(--color-border-strong), var(--color-border));
+  --ds-edge-lo: light-dark(var(--color-border), var(--color-border-strong));
+  --ds-edge-field: var(--ds-edge-hi) var(--ds-edge-lo) var(--ds-edge-lo) var(--ds-edge-hi);
+  /* The room a focus ring takes outside its control. A box that scrolls pads by this much and
+     gives it back as a negative margin, so it never cuts the ring of what it holds. */
+  --ds-ring-room: calc(var(--focus-ring-width) + var(--focus-ring-offset));
+  /* The current-row marker is an inset shadow, which has no logical side: its offset changes sign. */
+  --ds-marker: var(--border-marker);
+  --ds-rule-marker: var(--border-rule);
+}
+:where(.ds-cell, .ds-index__row, .ds-rail__link):dir(rtl) {
+  --ds-marker: calc(-1 * var(--border-marker));
+  --ds-rule-marker: calc(-1 * var(--border-rule));
+}
+
+/* ── Long words ─────────────────────────────────────────── */
+/* A path, a URL or a German compound breaks instead of widening a 320px page. The property
+   inherits, so one rule on the outer boxes reaches their text. A Table is not here: it would break
+   its columns into letters, and it stacks or scrolls instead. */
+.ds-accordion,
+.ds-alert,
+.ds-barchart,
+.ds-breadcrumb,
+.ds-callout,
+.ds-card,
+.ds-cell,
+.ds-cellgroup,
+.ds-check,
+.ds-codeblock__filename,
+.ds-cv,
+.ds-descriptions,
+.ds-empty,
+.ds-entrygrid,
+.ds-field,
+.ds-figure,
+.ds-footer,
+.ds-index,
+.ds-legend,
+.ds-link,
+.ds-log,
+.ds-navbar,
+.ds-plate,
+.ds-progress,
+.ds-quote,
+.ds-radios,
+.ds-result,
+.ds-row,
+.ds-section-head,
+.ds-skills,
+.ds-steps,
+.ds-term {
+  overflow-wrap: anywhere;
+}
+/* elements.css gives running text the weaker break-word, which a grid or flex column ignores. */
+:where(.ds-alert, .ds-callout, .ds-card, .ds-cv, .ds-empty, .ds-figure, .ds-log, .ds-result, .ds-skills)
+  :where(p, li, dd, figcaption) {
+  overflow-wrap: anywhere;
+}
+/* A control keeps its words whole beside a neighbour that can shrink. */
+.ds-btn,
+.ds-tag,
+.ds-kbd {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 /* ── Button ─────────────────────────────────────────────── */
@@ -39,13 +106,14 @@
     color var(--transition-fast),
     background-color var(--transition-fast);
 }
-.ds-btn:disabled {
+.ds-btn:is(:disabled, [aria-disabled="true"]) {
   color: var(--color-text-faint);
   background: var(--color-bg-subtle);
   border-color: var(--color-border);
   cursor: not-allowed;
 }
-/* Loading — set aria-busy on the button; a trailing mono ellipsis does the work, no spinner */
+/* Loading: aria-busy with aria-disabled, not `disabled`, which would drop the focus. A trailing
+   ellipsis does the work, no spinner. */
 .ds-btn[aria-busy="true"] {
   cursor: progress;
 }
@@ -114,28 +182,31 @@
     background-color var(--transition-fast),
     transform var(--transition-press);
 }
-.ds-btn--primary:active:enabled,
-.ds-btn--ghost:active:enabled,
-.ds-btn--danger:active:enabled,
-.ds-btn--search:active:enabled,
-.ds-btn--icon:active:enabled,
+.ds-btn:is(.ds-btn--primary, .ds-btn--ghost, .ds-btn--danger, .ds-btn--search, .ds-btn--icon):active:enabled:not(
+    [aria-disabled="true"]
+  ),
 .ds-btn[aria-pressed="true"]:enabled {
   border-bottom-width: var(--border-bevel);
   border-color: var(--ds-bevel-pressed);
   transform: translateY(1px);
 }
-.ds-btn--primary:active:enabled {
+.ds-btn:is(.ds-btn--primary):active:enabled:not([aria-disabled="true"]) {
   border-color: var(--ds-bevel-primary-pressed);
 }
-.ds-btn--primary:disabled,
-.ds-btn--ghost:disabled,
-.ds-btn--danger:disabled,
-.ds-btn--search:disabled,
-.ds-btn--icon:disabled {
+.ds-btn:is(.ds-btn--primary, .ds-btn--ghost, .ds-btn--danger, .ds-btn--search, .ds-btn--icon):is(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   border-width: var(--border-hairline);
   border-color: var(--color-border);
   background: var(--color-bg-subtle);
   color: var(--color-text-faint);
+}
+/* A link has no box to flatten: only its ink fades. */
+.ds-btn.ds-btn--link:is(:disabled, [aria-disabled="true"]) {
+  background: none;
+  border: 0;
+  text-decoration-color: currentColor;
 }
 /* Icon button: a square key for one glyph or Icon. Give it an aria-label. */
 .ds-btn--icon {
@@ -179,8 +250,14 @@
    below 21px, and the 1.75/24 ratio above it. vector-effect is not inherited, so it goes on the
    shapes; em on a shape is the icon's font-size, so the second term is size * 1.75 / 24. An
    inline style means the component sized the icon itself. */
+.ds-icon:not([style]) > * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: max(1.5px, 0.0911em);
+}
 .ds-status .ds-icon:not([style]) > *,
 .ds-steps__glyph .ds-icon:not([style]) > *,
+.ds-menu__item .ds-icon:not([style]) > *,
+.ds-mark__chevron:not([style]) > *,
 .ds-link__icon:not([style]) > * {
   vector-effect: non-scaling-stroke;
   stroke-width: max(1.5px, 0.0729em);
@@ -210,7 +287,7 @@
 /* The accent key keeps the key-cap shape; only its ink and weight change. */
 .ds-kbd--accent {
   color: var(--color-text-heading);
-  font-weight: 700;
+  font-weight: 600;
 }
 .ds-kbd-chord {
   display: inline-flex;
@@ -233,9 +310,7 @@
     color var(--transition-fast);
 }
 a.ds-tag {
-  text-decoration: underline;
-  /* A thin underline skips descenders; only the contrast-width link line runs through. */
-  text-decoration-skip-ink: auto;
+  text-decoration: underline var(--border-focus);
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -246,6 +321,40 @@ a.ds-tag:hover {
 a.ds-tag:active {
   color: var(--color-link);
   border-color: var(--color-border-strong);
+}
+
+/* A row, a cell or a tile that is one large link or button underlines the words that name it. */
+.ds-navbar__collabel,
+.ds-index__title,
+.ds-rail__link > *,
+a.ds-row__link .ds-row__title,
+.ds-entrygrid__label,
+.ds-cell--interactive .ds-cell__key,
+.ds-menu__item:not([aria-disabled="true"]) .ds-menu__label {
+  text-decoration: underline var(--border-focus);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+:is(
+    .ds-navbar__col,
+    .ds-index__row,
+    .ds-rail__link,
+    a.ds-row__link,
+    .ds-entrygrid__link,
+    .ds-cell--interactive,
+    .ds-menu__item
+  ):hover
+  :is(
+    .ds-navbar__collabel,
+    .ds-index__title,
+    .ds-rail__num,
+    .ds-rail__label,
+    .ds-row__title,
+    .ds-entrygrid__label,
+    .ds-cell__key,
+    .ds-menu__label
+  ) {
+  text-decoration-color: var(--color-link-underline-hover);
 }
 
 /* Tag layout — wrapping row of chips */
@@ -348,27 +457,9 @@ a.ds-tag:active {
   gap: var(--space-md);
 }
 .ds-alert__dismiss {
-  display: inline-flex;
-  align-items: center;
-  font: inherit;
-  justify-content: center;
-  line-height: 1;
-  min-inline-size: var(--touch-min);
-  min-block-size: var(--touch-min);
-  background: none;
-  border: 0;
-  padding: 0;
-  margin: calc(-1 * var(--space-sm)) calc(-1 * var(--space-sm)) calc(-1 * var(--space-sm)) 0;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: color var(--transition-fast);
-}
-.ds-alert__dismiss:hover {
-  color: var(--color-link);
-}
-.ds-alert__dismiss:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: calc(var(--focus-ring-offset) * -1);
+  flex: none;
+  margin-block: calc((1lh - var(--control-h)) / 2); /* the key does not raise the line */
+  margin-inline-end: calc(-1 * var(--space-xs));
 }
 .ds-alert__actions {
   display: flex;
@@ -440,13 +531,15 @@ a.ds-tag:active {
 }
 .ds-callout li {
   position: relative;
-  padding: 0.3rem 0 0.3rem 1.5em;
+  padding-block: 0.3rem;
+  padding-inline-start: 1.5em;
   font-size: var(--type-body-size);
 }
 .ds-callout li::before {
   content: "›";
+  content: "›" / "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   color: var(--color-label);
   font-family: var(--font-mono);
 }
@@ -496,7 +589,7 @@ a.ds-tag:active {
 }
 .ds-term__chev {
   color: var(--color-rule);
-  font-weight: 700;
+  font-weight: 600;
 }
 .ds-term__cmd {
   color: var(--color-text);
@@ -508,7 +601,7 @@ a.ds-tag:active {
 .ds-term__ok,
 .ds-term__err,
 .ds-term__warn {
-  font-weight: 700;
+  font-weight: 600;
 }
 .ds-term__ok {
   color: var(--color-status-ok);
@@ -561,13 +654,6 @@ a.ds-tag:active {
 }
 .ds-card__title a {
   color: inherit;
-  text-decoration: none;
-}
-.ds-card__title a:hover,
-.ds-card__title a:active {
-  text-decoration: underline var(--border-focus);
-  text-decoration-color: var(--color-link-underline-hover);
-  text-underline-offset: 3px;
 }
 .ds-card__desc {
   font-size: var(--type-ui-size);
@@ -592,6 +678,12 @@ a.ds-tag:active {
   font-size: var(--type-ui-size);
   color: var(--color-text);
 }
+/* The word "required" after a label or a legend. */
+.ds-required {
+  margin-inline-start: var(--space-sm);
+  font: var(--type-label);
+  color: var(--color-text-muted);
+}
 /* The explain line reserves its height at rest so validation never jumps the
    layout. It renders even when empty, carrying a non-breaking space. */
 .ds-field__help {
@@ -608,10 +700,10 @@ a.ds-tag:active {
   font-size: var(--type-ui-size);
   line-height: 1.4;
   color: var(--color-text);
-  /* Recessed: the inverse bevel on the raised surface. */
+  /* Recessed on the raised surface. */
   background: var(--color-surface-raised);
   border: var(--border-bevel) solid;
-  border-color: var(--ds-bevel-pressed);
+  border-color: var(--ds-edge-field);
   border-radius: var(--radius);
   min-height: var(--control-h);
   padding: 0 var(--space-sm);
@@ -793,11 +885,6 @@ textarea.ds-field__input {
 .ds-cv__company {
   color: var(--color-text-heading);
 }
-a.ds-cv__company {
-  text-decoration-thickness: from-font;
-  text-decoration-skip-ink: auto;
-  text-underline-offset: 0.2em;
-}
 .ds-cv__location {
   color: var(--color-text-muted);
 }
@@ -827,11 +914,12 @@ a.ds-cv__company {
   font-size: var(--type-body-size);
   line-height: 1.6;
   color: var(--color-text);
-  padding-left: 1.35rem;
+  padding-inline-start: 1.35rem;
   text-indent: -1.35rem;
 }
 .ds-cv__hl::before {
   content: "·";
+  content: "·" / "";
   display: inline-block;
   width: 1.35rem;
   text-indent: 0;
@@ -888,7 +976,7 @@ a.ds-cv__company {
   font-size: var(--type-data-size);
   color: var(--color-label);
   padding-top: 0.28em;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .ds-log__gutter {
@@ -899,7 +987,7 @@ a.ds-cv__company {
   user-select: none;
 }
 /* The node is a drawn square in the rule colour, not a glyph: Unicode
-   marks are for terminal output only (design: Iconography). Leave the
+   marks are for terminal output only (design: Icons and the mark). Leave the
    element empty. */
 .ds-log__node {
   display: block;
@@ -944,7 +1032,7 @@ a.ds-cv__company {
     grid-column: 2;
     grid-row: 1;
     padding-top: 0;
-    text-align: left;
+    text-align: start;
   }
   .ds-log__gutter {
     grid-column: 1;
@@ -969,8 +1057,7 @@ a.ds-cv__company {
 }
 .ds-breadcrumb a {
   color: var(--color-link);
-  text-decoration: underline var(--border-hairline);
-  text-decoration-skip-ink: auto;
+  text-decoration: underline var(--border-focus);
   text-underline-offset: 3px;
 }
 .ds-breadcrumb a:hover,
@@ -1011,8 +1098,7 @@ a.ds-cv__company {
   /* Text-sized controls keep their line in the layout but take the full
      touch box: the negative block margin gives back what the height adds. */
   .ds-btn--link,
-  .ds-breadcrumb a,
-  .ds-toast__action {
+  .ds-breadcrumb a {
     min-height: var(--touch-min);
     margin-block: calc((var(--touch-min) - 1lh) / -2);
     display: inline-flex;
@@ -1082,7 +1168,7 @@ a.ds-cv__company {
   padding: var(--space-sm) var(--space-sm) 0;
 }
 .ds-table caption {
-  text-align: left;
+  text-align: start;
   font-size: var(--type-data-size);
   color: var(--color-text-muted);
   padding-bottom: var(--space-sm);
@@ -1096,20 +1182,22 @@ a.ds-cv__company {
   font-variant-numeric: tabular-nums;
 }
 .ds-table thead th {
-  text-align: left;
+  text-align: start;
   font-weight: 500;
   color: var(--color-label);
   border-bottom: var(--border-hairline) solid var(--color-border-strong);
-  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  padding-block: var(--space-sm);
+  padding-inline: 0 var(--space-md);
   font-size: var(--type-label-size);
 }
 .ds-table th[data-align="right"],
 .ds-table td[data-align="right"],
 .ds-table .num {
-  text-align: right;
+  text-align: end;
 }
 .ds-table tbody :is(td, th) {
-  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  padding-block: var(--space-sm);
+  padding-inline: 0 var(--space-md);
   border-bottom: var(--border-hairline) solid var(--color-border);
   color: var(--color-text);
   vertical-align: middle;
@@ -1119,7 +1207,7 @@ a.ds-cv__company {
 }
 /* A row header (rowHeader) reads as the row's name, in the cell grid. */
 .ds-table tbody th {
-  text-align: left;
+  text-align: start;
   font-weight: 600;
   color: var(--color-text-heading);
 }
@@ -1174,7 +1262,7 @@ a.ds-cv__company {
     display: grid;
     grid-template-columns: minmax(8rem, 40%) 1fr;
     gap: var(--space-sm);
-    text-align: left;
+    text-align: start;
   }
   /* The label is already the column header: alt text "" keeps screen readers
      from reading it twice. Browsers without alt text keep the first line. */
@@ -1185,47 +1273,65 @@ a.ds-cv__company {
     font-size: var(--type-data-size);
   }
   .ds-table--stack tbody :is(td, th)[data-align="right"] {
-    text-align: left;
+    text-align: start;
   }
 }
 
 /* ── Tabs ───────────────────────────────────────────────── */
-/* Flat tabs: a 2px rule under the selected tab, no bevel. */
+/* Folder tabs: raised keys on a 2px rule. The selected key has no face and no rule under it, so it
+   joins its panel on any ground. The rule is drawn by the keys and, after the last, by the list. */
 .ds-tabs__list {
   display: flex;
-  gap: var(--space-lg);
-  border-bottom: var(--border-hairline) solid var(--color-border);
   overflow-x: auto;
 }
+.ds-tabs__list::after {
+  content: "";
+  flex: 1;
+  border-bottom: var(--border-rule) solid var(--color-rule);
+}
 .ds-tabs__tab {
+  flex: none;
+  box-sizing: border-box;
   font-family: var(--font-body);
   font-size: var(--type-ui-size);
   line-height: 1.4;
   min-height: var(--control-h);
   white-space: nowrap;
-  position: relative;
-  padding: var(--space-sm) 0;
-  background: transparent;
-  color: var(--color-text-muted);
-  border: none;
+  padding: 0 var(--space-md);
+  background: var(--color-bevel-face);
+  color: var(--color-text);
+  border: var(--border-bevel) solid;
+  border-color: var(--ds-bevel-raised);
+  border-bottom: var(--border-rule) solid var(--color-rule);
   border-radius: 0;
   cursor: pointer;
   transition: color var(--transition-fast);
 }
+.ds-tabs__tab:first-child {
+  border-start-start-radius: var(--radius);
+}
+.ds-tabs__tab:last-child {
+  border-start-end-radius: var(--radius);
+}
+.ds-tabs__tab + .ds-tabs__tab {
+  margin-inline-start: calc(var(--border-bevel) * -1);
+}
+.ds-tabs__tab:active {
+  border-color: var(--ds-bevel-pressed);
+  border-bottom-color: var(--color-rule);
+}
 .ds-tabs__tab[aria-selected="true"] {
+  position: relative;
+  background: transparent;
   color: var(--color-text-heading);
   font-weight: 600;
+  border-color: var(--color-rule);
+  border-bottom-color: transparent;
 }
-.ds-tabs__tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--border-hairline) * -1);
-  /* The marker covers the baseline and adds the marker width above it, so it stays thicker than
-     the baseline when contrast contexts widen --border-hairline. */
-  height: calc(var(--border-hairline) + var(--border-marker));
-  background: var(--color-rule);
+/* The list scrolls sideways, so the ring sits inside the key. */
+.ds-tabs__tab:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(-1 * (var(--focus-ring-width) + var(--border-bevel) + 1px));
 }
 .ds-tabs__panel {
   padding: var(--space-md) 0 0;
@@ -1244,7 +1350,7 @@ a.ds-cv__company {
 /* After the base rule: an equal-specificity rule earlier in the sheet would lose to it. */
 @media (pointer: coarse) {
   .ds-pager {
-    gap: var(--space-sm);
+    gap: max(var(--space-sm), 0.5rem); /* 8px between touch targets, also at compact density */
   }
 }
 .ds-pager a,
@@ -1295,6 +1401,13 @@ a.ds-cv__company {
 .ds-pager__flip {
   transform: scaleX(-1); /* static mirror of the right chevron, not motion */
 }
+/* Right to left, "next" points left: the two arrows trade places. */
+.ds-pager:dir(rtl) .ds-pager__arrow .ds-icon {
+  transform: scaleX(-1);
+}
+.ds-pager:dir(rtl) .ds-pager__arrow .ds-pager__flip {
+  transform: none;
+}
 
 /* ── Modal (native <dialog>) ────────────────────────────── */
 .ds-modal {
@@ -1306,6 +1419,8 @@ a.ds-cv__company {
   /* Border-box, and never wider than the viewport less a gutter: <dialog> is
      content-box by default, so padding used to push it past a phone's edge. */
   box-sizing: border-box;
+  /* elements.css drops the end margin of a last child, which would pull the dialog off centre. */
+  margin: auto;
   width: min(32rem, calc(100vw - 2 * var(--space-md)));
   max-width: none;
   max-height: calc(100dvh - 2 * var(--space-md));
@@ -1342,26 +1457,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   margin: 0;
 }
 .ds-modal__close {
-  min-width: var(--touch-min);
-  min-height: var(--touch-min);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: var(--border-hairline) solid transparent;
-  border-radius: var(--radius);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: 0 var(--space-xs);
-  line-height: 1;
-  transition: color var(--transition-fast);
-}
-.ds-modal__close:hover {
-  color: var(--color-text-heading);
-}
-.ds-modal__close:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+  flex: none;
 }
 .ds-modal__body {
   font-family: var(--font-body);
@@ -1371,6 +1467,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  padding: var(--ds-ring-room);
+  margin: calc(-1 * var(--ds-ring-room));
 }
 .ds-modal__head,
 .ds-modal__actions {
@@ -1383,15 +1481,27 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   justify-content: flex-end;
   margin-top: var(--space-lg);
 }
-/* Phones: the choices stack full width, the confirming one on top under the
-   thumb; the DOM order (cancel, then confirm) stays for keyboards. */
+/* A short window (a phone on its side, 400% zoom) has no room for a scrolling body between a fixed
+   head and foot: the whole dialog scrolls. */
+@media (max-height: 40em) {
+  /* breakpoints.sm */
+  .ds-modal {
+    overflow: auto;
+  }
+  .ds-modal__body {
+    flex: none;
+    overflow: visible;
+  }
+}
+/* Phones: the choices stack full width in the order they are read and tabbed, so the confirming
+   one is last, under the thumb. */
 @media (max-width: 40em) {
   /* breakpoints.sm */
   .ds-modal {
     padding: var(--space-md);
   }
   .ds-modal__actions {
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
   .ds-modal__actions > * {
     width: 100%;
@@ -1440,12 +1550,13 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   gap: var(--space-sm) var(--space-md);
   min-height: var(--cell-h);
   box-sizing: border-box;
-  padding: var(--space-xs) 0 var(--space-xs) var(--space-md);
+  padding-block: var(--space-xs);
+  padding-inline: var(--space-md) 0;
   position: relative;
   color: var(--color-text);
   text-decoration: none;
   width: 100%;
-  text-align: left;
+  text-align: start;
   background: none;
   border: 0;
   border-radius: 0;
@@ -1455,7 +1566,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-cell::after {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: calc(var(--cell-h) / 2);
   width: 6px;
   height: var(--border-hairline);
@@ -1468,7 +1579,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-cell[aria-current="true"],
 .ds-cell.is-selected {
   background: var(--color-selection-bg);
-  box-shadow: inset var(--border-marker) 0 0 var(--color-rule);
+  box-shadow: inset var(--ds-marker) 0 0 var(--color-rule);
 }
 .ds-cell--interactive {
   cursor: pointer;
@@ -1487,7 +1598,8 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   line-height: 1.4;
 }
 .ds-cell__note {
-  display: block;
+  display: inline-block; /* keeps the underline of the key off the note */
+  inline-size: 100%;
   font-size: var(--type-label-size);
   color: var(--color-text-muted);
   margin-top: var(--space-2xs);
@@ -1546,7 +1658,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   background: var(--color-border);
 }
 .ds-cellgroup__list {
-  border-left: var(--border-hairline) solid var(--color-border-strong);
+  border-inline-start: var(--border-hairline) solid var(--color-border-strong);
 }
 
 /* ══ Descriptions ════════════════════════════════════════════════════════
@@ -1620,27 +1732,65 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none; /* elements.css raises a bare popover */
   color: inherit;
-  overflow: visible;
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  width: min(24rem, calc(100vw - 2 * var(--space-md)));
+  /* A stack taller than the window scrolls. The box is wider than its toasts by the shadow's room,
+     which the scroll box would cut otherwise; that room lets presses through to the page. */
+  box-sizing: border-box;
+  width: min(24rem + 2 * var(--space-md), 100vw);
+  max-block-size: 100dvh;
+  overflow: hidden auto;
+  padding: var(--space-lg) var(--space-md);
+  pointer-events: none;
 }
 .ds-toast-stack--bottom {
-  bottom: var(--space-lg);
+  bottom: 0;
 }
 .ds-toast-stack--top {
-  top: var(--space-lg);
+  top: 0;
   flex-direction: column-reverse;
+}
+.ds-toast-stack > * {
+  flex: none;
+}
+/* A toast may sit in a wrapper, which stays open to presses like the stack. */
+.ds-toast-stack .ds-toast {
+  pointer-events: auto;
+}
+/* A new toast extends from the edge its stack sits on. ToastStack marks only the added ones, since
+   showing the stack again would restart every entry. */
+@media (prefers-reduced-motion: no-preference) {
+  .ds-toast {
+    transition:
+      clip-path var(--transition-surface-enter),
+      transform var(--transition-surface-enter);
+  }
+  .ds-toast[data-new] {
+    clip-path: inset(calc(-1 * var(--space-2xl)));
+  }
+  @starting-style {
+    .ds-toast[data-new] {
+      clip-path: inset(100% 0 0);
+      transform: translateY(var(--space-sm));
+    }
+    .ds-toast-stack--top .ds-toast[data-new] {
+      clip-path: inset(0 0 100%);
+      transform: translateY(calc(-1 * var(--space-sm)));
+    }
+  }
 }
 .ds-toast {
   box-sizing: border-box;
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: flex-end; /* a button on a line of its own sits at the end */
   gap: var(--space-sm);
   min-height: var(--control-h);
   padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);
@@ -1670,6 +1820,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
    inside the column instead of squeezing the message. */
 .ds-toast__word {
   flex: none;
+  margin-inline-end: auto; /* at the start, also when the message wraps below it */
   min-inline-size: 7ch;
   max-inline-size: 12ch;
   overflow-wrap: anywhere;
@@ -1677,12 +1828,20 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   font-size: var(--type-label-size);
   color: var(--color-text-muted);
 }
+/* In a narrow box the action and the close button go to a line of their own. */
 .ds-toast__body {
-  flex: 1;
+  flex: 1 1 8rem;
   min-width: 8ch;
   overflow-wrap: anywhere;
 }
 .ds-toast__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* The touch box without the height: the negative margin gives back what it adds to the line. */
+  min-inline-size: var(--touch-min);
+  min-block-size: var(--touch-min);
+  margin-block: calc((var(--touch-min) - 1lh) / -2);
   background: none;
   border: 0;
   padding: 0;
@@ -1701,26 +1860,14 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   outline-offset: var(--focus-ring-offset);
 }
 .ds-toast__dismiss {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  flex: none;
   align-self: center;
-  min-inline-size: var(--touch-min);
-  min-block-size: var(--touch-min);
-  margin-block: calc(-1 * var(--space-sm));
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: color var(--transition-fast);
+  margin-block: calc((1lh - var(--control-h)) / 2);
 }
-.ds-toast__dismiss:hover {
-  color: var(--color-text-heading);
-}
-.ds-toast__dismiss:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: calc(var(--focus-ring-offset) * -1);
+/* Room above and below the key, with the first line of text level with its middle. */
+.ds-toast:has(> .ds-toast__dismiss) {
+  padding-block: calc((var(--control-h) - 1lh) / 2 + var(--space-2xs));
+  row-gap: calc((var(--control-h) - 1lh) / 2 + var(--space-2xs));
 }
 .ds-toast--ok .ds-toast__glyph {
   color: var(--color-status-ok);
@@ -1763,10 +1910,12 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 /* Joined keys: the inner corners square, the seams overlap by one bevel. */
 .ds-segmented__option:first-child {
-  border-radius: var(--radius) 0 0 var(--radius);
+  border-start-start-radius: var(--radius);
+  border-end-start-radius: var(--radius);
 }
 .ds-segmented__option:last-child {
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-start-end-radius: var(--radius);
+  border-end-end-radius: var(--radius);
 }
 .ds-segmented__option + .ds-segmented__option {
   margin-inline-start: calc(var(--border-bevel) * -1);
@@ -1774,8 +1923,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-segmented__option:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
-  position: relative;
-  z-index: 1;
+  position: relative; /* above the next key, which overlaps this one */
 }
 .ds-segmented__option.is-selected {
   color: var(--color-selection-bg-foreground);
@@ -1804,14 +1952,14 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 .ds-steps--vertical .ds-steps__step {
   position: relative;
-  padding-left: var(--space-md);
+  padding-inline-start: var(--space-md);
 }
 .ds-steps--vertical .ds-steps__step::before,
 .ds-steps--vertical .ds-steps__step::after {
   content: "";
   position: absolute;
   /* the glyph column's centre line */
-  left: calc(var(--space-md) + 0.5em - var(--border-hairline) / 2);
+  inset-inline-start: calc(var(--space-md) + 0.5em - var(--border-hairline) / 2);
   width: var(--border-hairline);
   background: var(--color-border-strong);
 }
@@ -1834,6 +1982,14 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 .ds-steps--horizontal .ds-steps__step {
   flex: 1;
+  min-width: 0;
+}
+@media (max-width: 40em) {
+  /* breakpoints.sm: side by side, the steps would crush their words; they stack. */
+  .ds-steps--horizontal {
+    flex-direction: column;
+    gap: 0;
+  }
 }
 .ds-steps__glyph {
   font-family: var(--font-mono);
@@ -1901,7 +2057,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   background: var(--color-surface);
   border: var(--border-hairline) dashed var(--color-border-strong);
   border-radius: var(--radius);
-  text-align: left;
+  text-align: start;
 }
 .ds-empty__note {
   margin: 0;
@@ -1973,10 +2129,10 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   display: grid;
   grid-template-columns: repeat(var(--ds-entry-cols, 4), minmax(0, 1fr));
   border-top: var(--border-hairline) solid var(--color-border);
-  border-left: var(--border-hairline) solid var(--color-border);
+  border-inline-start: var(--border-hairline) solid var(--color-border);
 }
 .ds-entrygrid__cell {
-  border-right: var(--border-hairline) solid var(--color-border);
+  border-inline-end: var(--border-hairline) solid var(--color-border);
   border-bottom: var(--border-hairline) solid var(--color-border);
 }
 .ds-entrygrid__link {
@@ -2017,7 +2173,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-entrygrid__badge {
   position: absolute;
   top: var(--space-xs);
-  right: var(--space-xs);
+  inset-inline-end: var(--space-xs);
   font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
   font-size: var(--type-label-size);
@@ -2171,7 +2327,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   box-sizing: border-box;
   background: var(--color-surface-raised);
   border: var(--border-bevel) solid;
-  border-color: var(--ds-bevel-pressed);
+  border-color: var(--ds-edge-field);
   border-radius: var(--radius);
   cursor: inherit;
 }
@@ -2282,7 +2438,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   height: 1.5rem;
   box-sizing: border-box;
   border: var(--border-bevel) solid;
-  border-color: var(--ds-bevel-pressed);
+  border-color: var(--ds-edge-field);
   border-radius: var(--radius);
   background: var(--color-bg-subtle);
   transition: background-color var(--transition-fast);
@@ -2291,7 +2447,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   content: "";
   position: absolute;
   top: var(--space-2xs);
-  left: var(--space-2xs);
+  inset-inline-start: var(--space-2xs);
   width: 1rem;
   height: 1rem;
   box-sizing: border-box;
@@ -2311,6 +2467,9 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 .ds-switch__input:checked + .ds-switch__track::before {
   transform: translateX(1.25rem);
+}
+.ds-switch__input:checked:dir(rtl) + .ds-switch__track::before {
+  transform: translateX(-1.25rem);
 }
 .ds-switch__input:active + .ds-switch__track::before {
   border-color: var(--ds-bevel-pressed);
@@ -2362,6 +2521,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   gap: var(--space-md);
 }
 .ds-slider__value {
+  flex: none; /* a reading never breaks */
   font-family: var(--font-mono);
   font-size: var(--type-ui-size);
   font-variant-numeric: tabular-nums;
@@ -2386,17 +2546,22 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   height: 0.5rem;
   box-sizing: border-box;
   border: var(--border-bevel) solid;
-  border-color: var(--ds-bevel-pressed);
+  border-color: var(--ds-edge-field);
   border-radius: var(--radius);
   background:
     linear-gradient(var(--ds-fill-color), var(--ds-fill-color)) 0 / var(--ds-fill) 100% no-repeat,
     var(--color-surface-raised);
 }
+.ds-slider__input:dir(rtl)::-webkit-slider-runnable-track {
+  background-position:
+    100% 0,
+    0 0;
+}
 .ds-slider__input::-moz-range-track {
   height: 0.5rem;
   box-sizing: border-box;
   border: var(--border-bevel) solid;
-  border-color: var(--ds-bevel-pressed);
+  border-color: var(--ds-edge-field);
   border-radius: var(--radius);
   background: var(--color-surface-raised);
 }
@@ -2514,7 +2679,6 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 .ds-card__link {
   color: inherit;
-  text-decoration: none;
 }
 /* The title link covers the card; the footer rises above it. */
 .ds-card__link::after {
@@ -2533,9 +2697,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   border-color: var(--color-border-strong);
 }
 .ds-card--link:hover .ds-card__link {
-  text-decoration: underline var(--border-focus);
   text-decoration-color: var(--color-link-underline-hover);
-  text-underline-offset: 3px;
 }
 .ds-card__link:focus-visible {
   outline: none;
@@ -2567,15 +2729,29 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-accordion__summary::-webkit-details-marker {
   display: none;
 }
-/* The disclosure mark is a plus, a minus once open, in the frame hue. */
+/* The disclosure mark is a raised key with a plus; open, it is held down and shows a minus. */
 .ds-accordion__summary::after {
   content: "+";
+  content: "+" / ""; /* the open state is already announced; the first line is the fallback */
   flex: none;
-  font: 500 1.25rem / 1 var(--font-mono);
-  color: var(--color-label);
+  display: grid;
+  place-content: center;
+  box-sizing: border-box;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  background: var(--color-bevel-face);
+  border: var(--border-bevel) solid;
+  border-color: var(--ds-bevel-raised);
+  border-bottom-width: var(--border-bevel-edge);
+  border-radius: var(--radius);
+  font: 500 1.125rem / 1 var(--font-mono);
+  color: var(--color-text);
 }
 .ds-accordion__item[open] > .ds-accordion__summary::after {
   content: "\2212";
+  content: "\2212" / "";
+  border-bottom-width: var(--border-bevel);
+  border-color: var(--ds-bevel-pressed);
 }
 .ds-accordion__summary:focus-visible {
   outline: var(--focus-ring);
@@ -2601,24 +2777,39 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 }
 
 /* ── Tooltip ────────────────────────────────────────────── */
+/* A manual popover on the raised surface with the 2px rule. The component places it through
+   --ds-tip-x and --ds-tip-y; hidden it has no box, so it never widens the page. */
 .ds-tip {
-  position: relative;
   display: inline-flex;
 }
 .ds-tip__bubble {
-  position: absolute;
-  inset-inline-start: 0;
+  display: none;
+  position: fixed;
+  inset: auto;
+  top: var(--ds-tip-y, 0);
+  left: var(--ds-tip-x, 0);
   z-index: var(--z-toast);
+  box-sizing: border-box;
   width: max-content;
   max-width: min(18rem, calc(100vw - 2 * var(--space-md)));
+  margin: 0;
+  overflow: visible;
+  overflow-wrap: anywhere;
   padding: var(--space-xs) var(--space-sm);
-  background: var(--color-text);
-  color: var(--color-bg);
+  background: var(--color-surface-raised);
+  color: var(--color-surface-raised-foreground);
+  border: var(--border-rule) solid var(--color-rule);
   border-radius: var(--radius);
+  box-shadow: none;
   font-family: var(--font-body);
   font-size: var(--type-small-size);
+  font-weight: 400;
   line-height: 1.4;
-  visibility: hidden;
+  text-align: start;
+  white-space: normal;
+}
+.ds-tip__bubble.is-shown {
+  display: block;
 }
 /* The bubble is hoverable (WCAG 1.4.13); this strip bridges the gap to the
    trigger, so the pointer can cross it without the bubble closing. */
@@ -2628,28 +2819,34 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   inset-inline: 0;
   height: var(--space-xs);
 }
-/* Strong and other heading-ink phrases would match the bubble's ground. */
-.ds-tip__bubble :where(strong, b, var, dfn, cite, samp, a) {
-  color: inherit;
+.ds-tip__bubble[data-side="top"]::before {
+  top: calc(100% + var(--border-rule));
 }
-.ds-tip--top .ds-tip__bubble {
-  bottom: calc(100% + var(--space-xs));
+.ds-tip__bubble[data-side="bottom"]::before {
+  bottom: calc(100% + var(--border-rule));
 }
-.ds-tip--top .ds-tip__bubble::before {
-  top: 100%;
+
+/* Markup without the React component has no popover attribute: the bubble then
+   sits in the page beside its trigger, below it or, with .ds-tip--top, above. */
+.ds-tip:has(> .ds-tip__bubble:not([popover])) {
+  position: relative;
 }
-.ds-tip--bottom .ds-tip__bubble {
-  top: calc(100% + var(--space-xs));
+.ds-tip__bubble:not([popover]) {
+  position: absolute;
+  inset: calc(100% + var(--space-xs)) auto auto 0;
 }
-.ds-tip--bottom .ds-tip__bubble::before {
-  bottom: 100%;
+.ds-tip--top > .ds-tip__bubble:not([popover]) {
+  inset: auto auto calc(100% + var(--space-xs)) 0;
 }
-.ds-tip:hover .ds-tip__bubble,
-.ds-tip:focus-within .ds-tip__bubble {
-  visibility: visible;
+.ds-tip:not(.is-hidden):is(:hover, :focus-within) > .ds-tip__bubble:not([popover]) {
+  display: block;
 }
-.ds-tip.is-hidden .ds-tip__bubble {
-  visibility: hidden;
+.ds-tip__bubble:not([popover])::before {
+  bottom: calc(100% + var(--border-rule));
+}
+.ds-tip--top > .ds-tip__bubble:not([popover])::before {
+  top: calc(100% + var(--border-rule));
+  bottom: auto;
 }
 
 /* ── Progress ───────────────────────────────────────────── */
@@ -2667,6 +2864,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   color: var(--color-text);
 }
 .ds-progress__value {
+  flex: none; /* a reading never breaks */
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
@@ -2724,8 +2922,7 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-menu__item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
+  gap: var(--space-sm);
   width: 100%;
   min-height: var(--control-h);
   box-sizing: border-box;
@@ -2754,12 +2951,21 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-menu__item--destructive {
   color: var(--color-destructive);
 }
+.ds-menu__label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-menu__item .ds-icon {
+  inline-size: 1em;
+  block-size: 1em;
+}
 .ds-menu__item[aria-disabled="true"] {
   color: var(--color-text-faint);
   cursor: not-allowed;
 }
 .ds-menu__item kbd {
-  font: 500 0.75rem / 1 var(--font-mono);
+  font-size: var(--type-label-size);
   color: var(--color-label);
 }
 .ds-menu__sep {
@@ -2767,10 +2973,39 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   margin: var(--space-xs) 0;
   border-top: var(--border-hairline) solid var(--color-border);
 }
+/* A Popover extends from its trigger; a Menu opens at once, since it is opened often. The component
+   sets data-side, then data-open. The open clip leaves room for the shadow. */
+.ds-popover {
+  --ds-pop-clip: inset(0 0 100%);
+  --ds-pop-from: translateY(calc(-1 * var(--space-sm)));
+}
+.ds-popover[data-side="above"] {
+  --ds-pop-clip: inset(100% 0 0);
+  --ds-pop-from: translateY(var(--space-sm));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-popover[data-side]:not(.ds-menu) {
+    clip-path: var(--ds-pop-clip);
+    transform: var(--ds-pop-from);
+    transition:
+      clip-path var(--transition-surface-exit),
+      transform var(--transition-surface-exit),
+      display var(--transition-surface-exit) allow-discrete,
+      overlay var(--transition-surface-exit) allow-discrete;
+  }
+  .ds-popover[data-side][data-open]:not(.ds-menu) {
+    clip-path: inset(calc(-1 * var(--space-2xl)));
+    transform: none;
+    transition:
+      clip-path var(--transition-surface-enter),
+      transform var(--transition-surface-enter);
+  }
+}
 /* Phones: popovers and menus dock to the bottom edge as a sheet. */
 @media (max-width: 40em) {
   /* breakpoints.sm */
-  .ds-popover {
+  .ds-popover,
+  .ds-popover[data-side] {
     top: auto;
     left: 0;
     right: 0;
@@ -2781,6 +3016,9 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
     box-sizing: border-box;
     border-radius: var(--radius) var(--radius) 0 0;
     padding-bottom: max(var(--space-sm), env(safe-area-inset-bottom));
+    /* The sheet always grows from the bottom edge. */
+    --ds-pop-clip: inset(100% 0 0);
+    --ds-pop-from: translateY(var(--space-sm));
   }
   .ds-popover::backdrop {
     background: var(--color-scrim);
@@ -2911,31 +3149,26 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   color: var(--color-text-heading);
 }
 .ds-drawer__close {
-  min-width: var(--touch-min);
-  min-height: var(--touch-min);
-  margin-inline-end: calc(var(--space-sm) * -1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: 0;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: color var(--transition-fast);
-}
-.ds-drawer__close:hover {
-  color: var(--color-text-heading);
-}
-.ds-drawer__close:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+  flex: none;
 }
 .ds-drawer__body {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  padding: var(--ds-ring-room);
+  margin: calc(-1 * var(--ds-ring-room));
   color: var(--color-text);
   line-height: 1.55;
+}
+@media (max-height: 40em) {
+  /* breakpoints.sm: as in Modal, a short window scrolls the whole panel. */
+  .ds-drawer__panel {
+    overflow: auto;
+  }
+  .ds-drawer__body {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
 }
 .ds-drawer__actions {
   display: flex;
@@ -2962,7 +3195,6 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
 .ds-navbar__brand a {
   color: var(--color-text-heading);
   font-weight: 600;
-  text-decoration: none;
 }
 .ds-navbar__brand a:focus-visible {
   outline: var(--focus-ring);
@@ -2990,18 +3222,15 @@ html:has(:is(.ds-modal, .ds-drawer):modal) {
   min-height: var(--control-h);
   padding: var(--space-xs) 0;
   color: var(--color-text);
-  text-decoration: none;
   font-size: var(--type-ui-size);
   line-height: 1.4;
-  border-bottom: var(--border-rule) solid transparent;
 }
-.ds-navbar__link:hover {
-  border-bottom-color: var(--color-border-strong);
-}
+/* The current page keeps the underline of a link, thicker and in the rule colour. */
 .ds-navbar__link[aria-current="page"] {
   color: var(--color-text-heading);
   font-weight: 600;
-  border-bottom-color: var(--color-rule);
+  text-decoration-color: var(--color-rule);
+  text-decoration-thickness: var(--border-marker);
 }
 .ds-navbar__link:focus-visible {
   outline: var(--focus-ring);
@@ -3178,6 +3407,9 @@ ol.ds-stack {
 }
 .ds-barchart__fill {
   block-size: 100%;
+  box-sizing: border-box;
+  /* The ink edge carries the 3:1 that a light series colour lacks. */
+  border: var(--border-hairline) solid var(--color-chart-ink);
   border-radius: var(--radius);
   background: var(--color-chart-1);
 }
@@ -3226,12 +3458,13 @@ ol.ds-stack {
 
 .ds-quote {
   margin: 0;
-  padding: 0 0 0 var(--space-xl);
-  border-inline-start: 0; /* elements.css stripes a bare blockquote; Quote has none */
+  padding: 0;
+  padding-inline-start: var(--space-xl);
   position: relative;
 }
 .ds-quote::before {
   content: "\201C";
+  content: "\201C" / "";
   position: absolute;
   inset-inline-start: 0;
   top: -0.15em;
@@ -3360,8 +3593,8 @@ ol.ds-stack {
 .ds-sidenote {
   display: block;
   margin-block: var(--space-sm);
-  padding-inline-start: var(--space-md);
-  border-inline-start: var(--border-rule) solid var(--color-label);
+  padding-block-start: var(--space-sm);
+  border-block-start: var(--border-hairline) solid var(--color-border);
 }
 .ds-sidenote__n {
   font-style: italic;
@@ -3412,8 +3645,8 @@ ol.ds-stack {
   }
   .ds-sidenote {
     margin-block: 0;
-    padding-inline-start: 0;
-    border-inline-start: 0;
+    padding-block-start: 0;
+    border-block-start: 0;
   }
 }
 .ds-hl {
@@ -3426,7 +3659,9 @@ ol.ds-stack {
 .ds-hl.is-active {
   box-shadow: inset 0 -0.45em 0 var(--color-highlight-strong);
 }
-.ds-figure.has-ref [data-part]:not(.is-ref) {
+/* The other parts dim; their words stay at full ink, since they are still read. */
+.ds-figure.has-ref [data-part]:not(.is-ref):not(text),
+.ds-figure.has-ref [data-part]:not(.is-ref) > :not(text, g) {
   opacity: 0.28;
 }
 .ds-section-head {
@@ -3561,52 +3796,6 @@ a.ds-row__link:focus-visible {
    become 2px, --border-focus and --focus-ring-width 3px, and the halftone drops, so no
    component restates a width here. Underlines read --border-focus. */
 
-/* Forced colours (Windows high contrast): the system palette replaces ours, so the
-   bevel edges, focus ring, selected markers and switch track are restated in system colours. */
-@media (forced-colors: active) {
-  .ds-btn,
-  .ds-field__input,
-  .ds-pager a,
-  .ds-segmented__option,
-  .ds-switch__track,
-  .ds-switch__track::before {
-    border-color: ButtonText;
-  }
-  :focus-visible,
-  .ds-switch__input:focus-visible + .ds-switch__track {
-    outline: var(--focus-ring-width) solid Highlight;
-    outline-offset: var(--focus-ring-offset);
-  }
-  .ds-segmented__option.is-selected,
-  .ds-pager [aria-current="page"] {
-    border-bottom-color: Highlight;
-    border-bottom-width: var(--border-marker);
-  }
-  .ds-menu__item:hover,
-  .ds-menu__item:focus-visible,
-  .ds-menu__item[aria-current="true"],
-  .ds-menu__item[aria-checked="true"] {
-    border-inline-start-color: Highlight;
-  }
-  .ds-tabs__tab[aria-selected="true"]::after {
-    background: Highlight;
-  }
-  .ds-switch__track::before {
-    background: ButtonFace;
-  }
-  .ds-switch__input:checked + .ds-switch__track {
-    background: Highlight;
-  }
-  .ds-switch__input:checked + .ds-switch__track::before {
-    background: HighlightText;
-    border-color: HighlightText;
-  }
-  .ds-switch__input:disabled + .ds-switch__track,
-  .ds-switch__input:disabled + .ds-switch__track::before {
-    border-color: GrayText;
-  }
-}
-
 /* navigation: numbered navbar, index panel, rail */
 /* Navbar, columns variant: brand, numbered columns, actions. */
 .ds-navbar--columns {
@@ -3682,8 +3871,6 @@ a.ds-row__link:focus-visible {
 }
 .ds-navbar__collabel {
   font: 500 var(--type-ui-size) / 1.2 var(--font-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 .ds-navbar__col:hover {
   color: var(--color-text-heading);
@@ -3742,23 +3929,6 @@ html:has(.ds-index:modal) {
   position: absolute;
   top: var(--space-sm);
   inset-inline-end: var(--layout-padding-mobile);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--touch-min);
-  min-height: var(--touch-min);
-  padding: 0;
-  background: transparent;
-  border: 0;
-  color: var(--color-text);
-  cursor: pointer;
-}
-.ds-index__close:hover {
-  color: var(--color-text-heading);
-}
-.ds-index__close:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
 }
 .ds-index__list {
   margin: var(--space-xl) 0 0;
@@ -3794,8 +3964,6 @@ html:has(.ds-index:modal) {
 .ds-index__title {
   font: var(--type-statement);
   font-size: min(var(--type-statement-size), 8vw);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--color-text-heading);
 }
 .ds-index__row:hover .ds-index__title,
@@ -3803,7 +3971,7 @@ html:has(.ds-index:modal) {
   color: var(--color-text);
 }
 .ds-index__row[aria-current="page"] {
-  box-shadow: inset var(--border-rule) 0 0 var(--color-rule);
+  box-shadow: inset var(--ds-rule-marker) 0 0 var(--color-rule);
 }
 .ds-index__row:focus-visible {
   outline: var(--focus-ring);
@@ -3818,25 +3986,8 @@ html:has(.ds-index:modal) {
   margin-top: var(--space-lg);
 }
 .ds-index-btn {
-  display: inline-flex;
-  align-items: center;
   gap: var(--space-sm);
-  min-height: var(--touch-min);
-  padding: 0 var(--space-sm);
-  background: transparent;
-  border: 0;
-  color: var(--color-text);
   font: 500 var(--type-ui-size) / 1.2 var(--font-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.ds-index-btn:hover {
-  color: var(--color-text-heading);
-}
-.ds-index-btn:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
 }
 
 /* Rail: the margin table of contents with reading progress. */
@@ -3858,8 +4009,8 @@ html:has(.ds-index:modal) {
 .ds-rail:dir(rtl) {
   clip-path: inset(0 0 0 calc(var(--layout-rail) - var(--layout-rail-collapsed)));
 }
-.ds-rail:hover,
-.ds-rail:focus-within {
+/* Escape dismisses the open column until the pointer or the focus leaves it. */
+.ds-rail:is(:hover, :focus-within):not(.is-dismissed) {
   clip-path: inset(0);
 }
 .ds-rail__track {
@@ -3899,14 +4050,11 @@ html:has(.ds-index:modal) {
 }
 .ds-rail__label {
   font: 500 var(--type-ui-size) / 1.3 var(--font-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   opacity: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ds-rail:hover .ds-rail__label,
-.ds-rail:focus-within .ds-rail__label {
+.ds-rail:is(:hover, :focus-within):not(.is-dismissed) .ds-rail__label {
   opacity: 1;
 }
 .ds-rail__link:hover {
@@ -3914,7 +4062,7 @@ html:has(.ds-index:modal) {
 }
 .ds-rail__link[aria-current="location"] {
   color: var(--color-text-heading);
-  box-shadow: inset var(--border-rule) 0 0 var(--color-rule);
+  box-shadow: inset var(--ds-rule-marker) 0 0 var(--color-rule);
 }
 .ds-rail__link:focus-visible {
   outline: var(--focus-ring);
@@ -3927,7 +4075,7 @@ html:has(.ds-index:modal) {
   /* A tablet cannot hover: show the labels at rest, and make the reading grid
      reserve the open rail so the labels never cover the text. */
   .ds-rail,
-  .ds-rail:dir(rtl) {
+  .ds-rail:is(:dir(rtl), :hover, :focus-within, .is-dismissed) {
     clip-path: none;
   }
   .ds-rail__label {
@@ -3952,15 +4100,22 @@ html:has(.ds-index:modal) {
   /* breakpoints.md: the rail becomes a bottom strip with a sheet. Strict, so that exactly
      53.75em is the side column of the (min-width: 53.75em) rules above. */
   .ds-rail,
-  .ds-rail:dir(rtl),
-  .ds-rail:hover,
-  .ds-rail:focus-within {
+  .ds-rail:is(:dir(rtl), :hover, :focus-within):not(.is-dismissed),
+  .ds-rail.is-dismissed {
     inset: auto 0 0;
     width: auto;
     clip-path: none;
-    flex-direction: column-reverse;
+    flex-direction: column;
     overflow: visible;
     border-top: var(--border-hairline) solid var(--color-hairline);
+  }
+  /* The strip covers the last lines of the page and whatever Tab scrolls to the bottom edge: both
+     keep its height clear. */
+  html:has(.ds-rail) {
+    scroll-padding-block-end: calc(var(--touch-min) + var(--space-sm));
+  }
+  :where(body:has(.ds-rail)) {
+    padding-block-end: calc(var(--touch-min) + var(--space-sm));
   }
   .ds-rail__track {
     display: none;
@@ -3985,19 +4140,10 @@ html:has(.ds-index:modal) {
     min-height: var(--touch-min);
   }
   .ds-rail__toggle {
-    display: inline-flex;
-    align-items: center;
     gap: var(--space-sm);
-    min-height: var(--touch-min);
-    padding: 0;
-    background: transparent;
-    border: 0;
-    color: var(--color-text-heading);
-    cursor: pointer;
-  }
-  .ds-rail__toggle:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
+    align-items: center;
+    margin-block: var(--space-xs);
+    min-width: 0;
   }
   .ds-rail__dots {
     display: flex;
@@ -4019,5 +4165,128 @@ html:has(.ds-index:modal) {
     transform: scaleX(var(--p));
     transform-origin: left;
   }
+  .ds-rail__line:dir(rtl) {
+    transform-origin: right;
+  }
 }
 /* end navigation */
+
+/* Forced colours (Windows high contrast): the system palette replaces ours, so the
+   bevel edges, focus ring, selected markers and switch track are restated in system colours. */
+@media (forced-colors: active) {
+  .ds-btn,
+  .ds-field__input,
+  .ds-pager a,
+  .ds-segmented__option,
+  .ds-switch__track,
+  .ds-switch__track::before {
+    border-color: ButtonText;
+  }
+  :focus-visible,
+  .ds-switch__input:focus-visible + .ds-switch__track {
+    outline: var(--focus-ring-width) solid Highlight;
+    outline-offset: var(--focus-ring-offset);
+  }
+  .ds-segmented__option.is-selected,
+  .ds-pager [aria-current="page"] {
+    border-bottom-color: Highlight;
+    border-bottom-width: var(--border-marker);
+  }
+  .ds-menu__item:hover,
+  .ds-menu__item:focus-visible,
+  .ds-menu__item[aria-current="true"],
+  .ds-menu__item[aria-checked="true"] {
+    border-inline-start-color: Highlight;
+  }
+  .ds-tabs__tab {
+    border-color: ButtonText;
+  }
+  .ds-tabs__tab[aria-selected="true"] {
+    border-color: Highlight;
+    border-bottom-color: Canvas;
+  }
+  .ds-switch__track::before {
+    background: ButtonFace;
+  }
+  .ds-switch__input:checked + .ds-switch__track {
+    background: Highlight;
+  }
+  .ds-switch__input:checked + .ds-switch__track::before {
+    background: HighlightText;
+    border-color: HighlightText;
+  }
+  .ds-switch__input:disabled + .ds-switch__track,
+  .ds-switch__input:disabled + .ds-switch__track::before {
+    border-color: GrayText;
+  }
+  /* Drawn marks, fills and lines are backgrounds, which this mode paints over. */
+  .ds-check__input::before,
+  .ds-progress__fill,
+  .ds-barchart__fill.ds-barchart__fill,
+  .ds-rail__fill,
+  .ds-rail__line,
+  .ds-log__node {
+    background: CanvasText;
+  }
+  .ds-check__input:disabled::before {
+    background: GrayText;
+  }
+  .ds-slider__input,
+  .ds-slider__input[aria-invalid="true"] {
+    --ds-fill-color: CanvasText;
+  }
+  .ds-slider__input:disabled {
+    --ds-fill-color: GrayText;
+  }
+  .ds-slider__input::-webkit-slider-thumb {
+    background: ButtonFace;
+    border-color: ButtonText;
+  }
+  .ds-slider__input::-moz-range-thumb {
+    background: ButtonFace;
+    border-color: ButtonText;
+  }
+  .ds-cell::after,
+  .ds-cellgroup__label::after,
+  .ds-log__gutter::after,
+  .ds-rail__track,
+  .ds-steps--vertical .ds-steps__step::before,
+  .ds-steps--vertical .ds-steps__step::after {
+    background: GrayText;
+  }
+  /* The swatch is the fact it shows, so it keeps its colour. */
+  .ds-legend__swatch {
+    forced-color-adjust: none;
+  }
+  .ds-hl {
+    background: Mark;
+    color: MarkText;
+  }
+  /* The covers of the scroll cue would lie on the text in the page colour. */
+  .ds-table-scroll,
+  .ds-codeblock pre {
+    background-image: none;
+  }
+  /* The current marker is an inset shadow, which this mode drops: an edge replaces it and takes its
+     width from the padding, so no column moves. */
+  .ds-cell:is([aria-selected="true"], [aria-current="true"], .is-selected),
+  .ds-index__row[aria-current="page"],
+  .ds-rail__link[aria-current="location"] {
+    border-inline-start: var(--border-marker) solid Highlight;
+  }
+  .ds-cell:is([aria-selected="true"], [aria-current="true"], .is-selected),
+  .ds-index__row[aria-current="page"] {
+    padding-inline-start: calc(var(--space-md) - var(--border-marker));
+  }
+  .ds-rail__link[aria-current="location"] {
+    padding-inline-start: calc(var(--space-xs) - var(--border-marker));
+  }
+}
+
+/* Print: what hangs over the page has no place on paper. */
+@media print {
+  .ds-rail,
+  .ds-toast-stack {
+    display: none;
+  }
+}

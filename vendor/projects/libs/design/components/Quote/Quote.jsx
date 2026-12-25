@@ -1,6 +1,6 @@
-export function Quote({ cite, children, ...rest }) {
+export function Quote({ cite, children, className, ...rest }) {
   return (
-    <blockquote className="ds-quote" {...rest}>
+    <blockquote className={"ds-quote" + (className ? " " + className : "")} {...rest}>
       {children}
       {cite ? <footer className="ds-quote__cite">{cite}</footer> : null}
     </blockquote>

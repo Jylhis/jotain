@@ -1,4 +1,5 @@
 import React from "react";
+import { giveFocusBack } from "./focus.js";
 // Light dismiss for a modal <dialog>, shared by Modal and Drawer. Native
 // closedby="any" does it right; this is the fallback for browsers without it.
 // A click on the backdrop lands on the <dialog> itself, outside its box.
@@ -57,7 +58,7 @@ export function useDialogSync(ref, open, onClose, onShown) {
       queueMicrotask(() => {
         const now = document.activeElement;
         if (now && now !== document.body && !dlg.contains(now)) return;
-        if (back && back.isConnected && typeof back.focus === "function") back.focus();
+        giveFocusBack(back);
       });
     };
   }, [ref]);
@@ -71,13 +72,20 @@ export function useDialogSync(ref, open, onClose, onShown) {
     } else if (!open && dlg.open) {
       quiet.current = true;
       dlg.close();
+      restore();
     }
   }, [ref, open, again]);
+  // The browser returns focus on close(), except to an opener that is hidden by now.
+  const restore = () => {
+    const now = document.activeElement;
+    if (!now || now === document.body) giveFocusBack(opener.current);
+  };
   return () => {
     if (quiet.current) {
       quiet.current = false;
       return;
     }
+    restore();
     if (!open) return;
     if (onClose) onClose();
     setAgain((n) => n + 1);

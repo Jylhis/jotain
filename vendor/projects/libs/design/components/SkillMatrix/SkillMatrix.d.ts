@@ -6,7 +6,8 @@ export interface SkillGroup {
   items: string[];
 }
 
-export interface SkillMatrixProps {
+export interface SkillMatrixProps
+  extends React.HTMLAttributes<HTMLDListElement> {
   /** Either an ordered list of groups, or an object like { languages: ["go","rust"] } */
   groups: SkillGroup[] | Record<string, string[]>;
 }

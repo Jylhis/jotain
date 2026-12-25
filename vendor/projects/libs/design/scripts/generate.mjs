@@ -10,7 +10,8 @@
 // It also rewrites the `BEGIN GENERATED` blocks of the *.7 pages (scripts/lib/reference.mjs).
 const { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } = globalThis.process.getBuiltinModule("node:fs");
 const { dirname, join } = globalThis.process.getBuiltinModule("node:path");
-import { at, load, version } from "./lib/source.mjs";
+import { cli } from "./lib/cli.mjs";
+import { at, load } from "./lib/source.mjs";
 import {
   emitTokensCss,
   emitTokensData,
@@ -30,23 +31,13 @@ import { emitShadcn, emitShadcnVariant } from "./lib/shadcn.mjs";
 
 import { MODES } from "./lib/tokens.mjs";
 
-const args = process.argv.slice(2);
-if (args.includes("--help") || args.includes("-h")) {
-  console.log(
-    "generate.mjs — regenerate tokens.css, density.css, tokens-data.js and platforms/* from the DTCG sources in tokens/.\nUsage: bun scripts/generate.mjs [--out <dir>] [-h | --help] [--version]",
-  );
-  process.exit(0);
-}
-if (args.includes("--version")) {
-  console.log(version());
-  process.exit(0);
-}
-const outIdx = args.indexOf("--out");
-const outDir = outIdx === -1 ? at() : args[outIdx + 1];
-if (!outDir) {
-  console.error("--out requires a directory argument");
-  process.exit(1);
-}
+const { out: outDir = at() } = cli({
+  script: "generate.mjs",
+  summary:
+    "regenerate tokens.css, density.css, tokens-data.js and platforms/* from the DTCG sources in tokens/.",
+  usage: "[--out <dir>]",
+  options: { "--out": "value" },
+});
 mkdirSync(outDir, { recursive: true });
 
 const { core, theme } = load();

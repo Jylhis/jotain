@@ -1,8 +1,8 @@
 import { Mark } from "../Mark/Mark.jsx";
 
-export function Footer({ name, children, ...rest }) {
+export function Footer({ name, children, className, ...rest }) {
   return (
-    <footer className="ds-footer" {...rest}>
+    <footer className={"ds-footer" + (className ? " " + className : "")} {...rest}>
       <span className="ds-footer__start">
         <Mark />
         {name ? <span>{name}</span> : null}

@@ -18,6 +18,8 @@ export interface FieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   error?: string;
   /** The word before the error message; default "error" */
   errorLabel?: string;
+  /** The word after the label of a required control; default "required" */
+  requiredLabel?: string;
   /** Render a textarea instead of an input (the same as type="textarea") */
   textarea?: boolean;
   /** Textarea row count (only used when `textarea` is set) */
@@ -32,6 +34,15 @@ export interface FieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
 
 /** Labeled form field: label, recessed native control (text, textarea, search, date, file), help line. The file button is a real keycap; pickers stay native. */
 export declare function Field(props: FieldProps): React.JSX.Element;
+
+export interface RequiredWordProps {
+  /** Renders nothing when false */
+  required?: boolean;
+  /** The word; default "required" */
+  children?: React.ReactNode;
+}
+/** The visible word after the label of a required control, shared by Field, Select, Checkbox, RadioGroup and Switch. The control still needs its own `required`. */
+export declare function RequiredWord(props: RequiredWordProps): React.JSX.Element | null;
 
 export interface FieldHelpProps {
   /** id of the line; the control's aria-describedby points at it */

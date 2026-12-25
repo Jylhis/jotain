@@ -9,7 +9,8 @@ export interface ChangelogEntry {
   ref?: string;
 }
 
-export interface ChangelogProps {
+export interface ChangelogProps
+  extends React.HTMLAttributes<HTMLDivElement> {
   entries: ChangelogEntry[];
 }
 
