@@ -598,7 +598,8 @@ INITIAL is the starting text.  Nothing is sent to the forge; see
 
 (defun repo-review--drafts ()
   "Return the unposted drafts of the current queue buffer.
-Each draft is a plist with :marker, :path, :line and :body."
+Each draft is a plist with :marker, :path, :line and :body.  :staged
+holds the SHA-1 of the body that a GitLab draft note already carries."
   (let (drafts)
     (org-with-wide-buffer
      (org-map-entries
@@ -608,7 +609,8 @@ Each draft is a plist with :marker, :path, :line and :body."
           (push (list :marker (point-marker)
                       :path (org-entry-get nil "REVIEW_PATH" t)
                       :line (string-to-number (org-entry-get nil "DRAFT_LINE"))
-                      :body (repo-review--draft-body))
+                      :body (repo-review--draft-body)
+                      :staged (org-entry-get nil "STAGED"))
                 drafts)))
       nil 'file))
     (nreverse drafts)))
@@ -693,7 +695,9 @@ Each draft is a plist with :marker, :path, :line and :body."
 (defun repo-review-post-comments ()
   "Post the unposted drafts of this pull request queue as review comments.
 List the drafts and ask for confirmation first.  A posted draft gets a
-POSTED property and is not sent again."
+POSTED property and is not sent again.  A draft staged as a GitLab
+draft note by `repo-review-submit-review' is refused: posting it alone
+would leave the note to be published twice."
   (interactive)
   (unless (repo-review--pr-queue-p)
     (user-error "Not in a pull request review queue"))
@@ -702,6 +706,8 @@ POSTED property and is not sent again."
         (drafts (repo-review--drafts)))
     (unless drafts
       (user-error "No unposted draft comments"))
+    (when (seq-some (lambda (d) (plist-get d :staged)) drafts)
+      (user-error "GitLab holds staged draft notes; submit the review again to publish them"))
     (unless (repo-review--confirm-post info drafts)
       (user-error "Nothing posted"))
     (let ((requests (mapcar (lambda (d) (repo-review--comment-request info d root))
@@ -748,7 +754,19 @@ SUMMARY is the review body or an empty string.  EVENT is a value of
 (defun repo-review--gitlab-review-requests (info drafts root summary)
   "Return the GitLab requests that publish DRAFTS on INFO in ROOT as one review.
 Each draft becomes a draft note; the last request publishes them all.
-A non-empty SUMMARY becomes a general draft note first."
+A draft that is already staged (a failed publish left its note) gets no
+second note; an error names a staged draft whose text changed since, as
+the publish would send the old text.  A non-empty SUMMARY becomes a
+general draft note first."
+  (when-let* ((changed (seq-filter
+                        (lambda (d)
+                          (and (plist-get d :staged)
+                               (not (equal (plist-get d :staged)
+                                           (secure-hash 'sha1 (plist-get d :body))))))
+                        drafts)))
+    (user-error "GitLab already holds the old text of %s; edit the draft note there"
+                (mapconcat (lambda (d) (format "%s:%d" (plist-get d :path) (plist-get d :line)))
+                           changed ", ")))
   (let* ((project (url-hexify-string (plist-get info :repo)))
          (base (format "/projects/%s/merge_requests/%d/draft_notes"
                        project (plist-get info :number)))
@@ -762,8 +780,9 @@ A non-empty SUMMARY becomes a general draft note first."
                          (list :draft d :resource base
                                :payload `((note . ,(plist-get d :body))
                                           ,(assq 'position (plist-get req :payload)))))))
-             drafts)
+             (seq-remove (lambda (d) (plist-get d :staged)) drafts))
      (list (append common (list :resource (concat base "/bulk_publish")
+                                :drafts (seq-filter (lambda (d) (plist-get d :staged)) drafts)
                                 :payload nil))))))
 
 (defun repo-review--review-requests (info drafts root summary event)
@@ -782,19 +801,28 @@ request that carries a single draft has it under :draft."
   "Give the queue entry of DRAFT a POSTED property with the current time."
   (org-with-wide-buffer
    (goto-char (plist-get draft :marker))
+   (org-entry-delete nil "STAGED")
    (org-entry-put nil "POSTED" (format-time-string "%FT%T%z"))))
+
+(defun repo-review--mark-staged (draft)
+  "Give the queue entry of DRAFT a STAGED property: the SHA-1 of its body."
+  (org-with-wide-buffer
+   (goto-char (plist-get draft :marker))
+   (org-entry-put nil "STAGED" (secure-hash 'sha1 (plist-get draft :body)))))
 
 (defun repo-review--send-review-requests (requests)
   "Send REQUESTS in order and mark each draft posted once it is public.
 A request with :drafts publishes them at once.  A request with :draft
 only stages it (a GitLab draft note); the next request without :draft
-publishes what is staged.  A failure before that leaves the staged
-drafts unposted, so submitting again sends them."
+publishes what is staged.  A staged draft gets a STAGED property, so a
+failed publish leaves it unposted and submitting again publishes it
+without a second draft note."
   (let (staged)
     (dolist (req requests)
       (funcall repo-review-post-function req)
       (if-let* ((draft (plist-get req :draft)))
-          (push draft staged)
+          (progn (repo-review--mark-staged draft)
+                 (push draft staged))
         (mapc #'repo-review--mark-posted
               (append (plist-get req :drafts) (nreverse staged)))
         (setq staged nil)))))

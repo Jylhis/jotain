@@ -173,18 +173,3 @@ export function solveLightness(bgHex, H, C, target, direction, contrast) {
   }
   return pass;
 }
-
-// Re-solve a 7-step ramp: keep the current ramp's per-step contrast-vs-bg
-// profile, replace hue/chroma with the anchor's. Returns new hex array or
-// per-step null entries where unreachable (caller renders those as "out of
-// gamut — lower chroma" hints).
-export function solveRamp(rampHexes, bgHex, anchorHex, contrast) {
-  const bgL = hexToOklch(bgHex).L;
-  const anchor = hexToOklch(anchorHex);
-  return rampHexes.map((hex) => {
-    const target = contrast(hex, bgHex);
-    const dir = hexToOklch(hex).L <= bgL ? "darker" : "lighter";
-    const r = solveLightness(bgHex, anchor.H, anchor.C, target, dir, contrast);
-    return r ? r.hex : null;
-  });
-}

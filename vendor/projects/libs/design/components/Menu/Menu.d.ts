@@ -8,20 +8,23 @@ export interface MenuItem {
   href?: string;
   /** Shortcut hint shown at the end of the row */
   kbd?: string;
-  /** Irreversible action: destructive colour, and it should still ask through a Modal */
+  /** Irreversible action: destructive colour and the warning icon, and it should still ask through a Modal */
   destructive?: boolean;
   disabled?: boolean;
   /** Render a hairline instead of an item */
   separator?: boolean;
 }
 
-export interface MenuProps {
+export interface MenuProps
+  extends React.HTMLAttributes<HTMLDivElement> {
   /** Content of the trigger button */
   trigger: React.ReactNode;
   /** Accessible name of the menu */
   label: string;
   items: MenuItem[];
   align?: "start" | "end";
+  /** Classes of the trigger button, default a ghost Button. className and the other attributes go to the menu panel */
+  triggerClassName?: string;
 }
 
 /**

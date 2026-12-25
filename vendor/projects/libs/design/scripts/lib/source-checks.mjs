@@ -13,6 +13,32 @@ export const tokenPaths = (doc, path = "") =>
     return isToken(v) ? [[here, v]] : tokenPaths(v, here);
   });
 
+const isRatio = (n) => typeof n === "number" && n > 1 && n <= 21;
+
+// A contrast claim holds a ground, a ratio and at most a tint. A misspelt `min` would compare
+// with undefined and pass, so any other key and any other value is an error.
+export const claimProblems = (docs) =>
+  Object.entries(docs).flatMap(([file, doc]) =>
+    tokenPaths(doc).flatMap(([path, tok]) => {
+      const own = tok.$extensions?.["com.jylhis"] ?? {};
+      const out = [];
+      if (path.startsWith("foreground.") && file === "base" && !isRatio(own.min))
+        out.push(`${file}: ${path} has min ${JSON.stringify(own.min)}, not a ratio in (1, 21]`);
+      if (own.contrast === undefined) return out;
+      if (!Array.isArray(own.contrast)) return [...out, `${file}: ${path} contrast is not a list`];
+      for (const claim of own.contrast) {
+        const where = `${file}: ${path} claim ${JSON.stringify(claim)}`;
+        const unknown = Object.keys(claim ?? {}).filter((k) => !["on", "min", "tint"].includes(k));
+        if (unknown.length) out.push(`${where} has unknown key ${unknown.join(", ")}`);
+        if (!isRatio(claim?.min)) out.push(`${where} has no min in (1, 21]`);
+        if (!/^\{color\.[\w-]+\}$/.test(claim?.on ?? "")) out.push(`${where} names no ground in \`on\``);
+        if (claim?.tint !== undefined && !(claim.tint > 0 && claim.tint < 1))
+          out.push(`${where} has a tint outside (0, 1)`);
+      }
+      return out;
+    }),
+  );
+
 const channel = (hex, i) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
 
 // `hex` and `components` describe one colour: each component, scaled to 8 bits, rounds to

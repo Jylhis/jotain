@@ -11,7 +11,8 @@ export interface LegendItem {
   glyph?: string;
 }
 
-export interface LegendProps {
+export interface LegendProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   title?: React.ReactNode;
   items?: LegendItem[];
   /** Maximum grid columns, default 3; narrow screens get fewer (each column keeps 8rem) */

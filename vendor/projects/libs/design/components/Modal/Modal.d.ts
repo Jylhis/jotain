@@ -1,6 +1,7 @@
 import * as React from "react";
 
 export interface ModalProps extends Omit<React.DialogHTMLAttributes<HTMLDialogElement>, "title"> {
+  ref?: React.Ref<HTMLDialogElement>;
   /** controlled visibility — true calls the native dialog.showModal() */
   open: boolean;
   /** fires on ESC, the close button, or backdrop dismissal; the parent sets open=false, or the dialog opens again */

@@ -448,9 +448,55 @@ Binds `root' to the project directory."
                    (push r sent))))
             (should-error (repo-review-submit-review "" nil))
             (should (= (length (repo-review--drafts)) 1))
-            (setq fail nil)
+            (should (= (length sent) 1))
+            (setq fail nil sent nil)
             (repo-review-submit-review "" nil)
+            ;; The retry publishes the staged note and stages no second one.
+            (should (= (length sent) 1))
+            (should (string-suffix-p "/bulk_publish" (plist-get (car sent) :resource)))
             (should-not (repo-review--drafts))))))))
+
+(ert-deftest repo-review-submit-review-gitlab-refuses-edited-staged-draft ()
+  (repo-review-test--with-pr
+    (repo-review-pullreq)
+    (repo-review--add-draft buffer-file-name "src/a.py" 1 "staged text")
+    (let ((gitlab (plist-put (copy-sequence info) :forge 'gitlab))
+          (fail t))
+      (cl-letf (((symbol-function 'repo-review--pr-info-from-queue) (lambda () gitlab))
+                ((symbol-function 'repo-review--git) (lambda (&rest _) '("mb"))))
+        (repo-review-test--with-posts sent
+          (let ((repo-review-post-function
+                 (lambda (r)
+                   (when (and fail (string-suffix-p "/bulk_publish" (plist-get r :resource)))
+                     (error "Publish failed"))
+                   (push r sent))))
+            (should-error (repo-review-submit-review "" nil))
+            (goto-char (point-min))
+            (search-forward "staged text")
+            (replace-match "edited text")
+            (setq fail nil sent nil)
+            (should-error (repo-review-submit-review "" nil) :type 'user-error)
+            (should-not sent)
+            (should (= (length (repo-review--drafts)) 1))))))))
+
+(ert-deftest repo-review-post-comments-refuses-staged-draft ()
+  (repo-review-test--with-pr
+    (repo-review-pullreq)
+    (repo-review--add-draft buffer-file-name "src/a.py" 1 "staged text")
+    (let ((gitlab (plist-put (copy-sequence info) :forge 'gitlab)))
+      (cl-letf (((symbol-function 'repo-review--pr-info-from-queue) (lambda () gitlab))
+                ((symbol-function 'repo-review--git) (lambda (&rest _) '("mb"))))
+        (repo-review-test--with-posts sent
+          (let ((repo-review-post-function
+                 (lambda (r)
+                   (when (string-suffix-p "/bulk_publish" (plist-get r :resource))
+                     (error "Publish failed"))
+                   (push r sent))))
+            (should-error (repo-review-submit-review "" nil))
+            (setq sent nil)
+            (should-error (repo-review-post-comments) :type 'user-error)
+            (should-not sent)
+            (should (= (length (repo-review--drafts)) 1))))))))
 
 (ert-deftest repo-review-submit-review-needs-confirmation ()
   (repo-review-test--with-pr

@@ -1,7 +1,9 @@
 name: release
-# A tag vX.Y.Z builds the distribution from default.nix (the repository has no flake),
-# writes a .sha256 file for each artefact, signs each artefact with cosign in keyless
-# mode and creates the GitHub release from the matching CHANGELOG.md section.
+# A tag vX.Y.Z checks that default.nix builds (the repository has no flake), packs
+# the tagged source tree, writes a .sha256 file for each artefact, signs each artefact
+# with cosign in keyless mode and creates the GitHub release from the matching
+# CHANGELOG.md section. The release is the source: a built tree holds absolute store
+# paths and runs only where its whole closure is installed, so users build it with Nix.
 on:
   push:
     tags:
@@ -46,19 +48,18 @@ jobs:
             found { print }
           ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           [ -s "$RUNNER_TEMP/notes.md" ] || { echo "CHANGELOG.md has no section for $version" >&2; exit 1; }
-      - name: Build and pack
+      - name: Build
+        run: nix-build default.nix --no-out-link
+      - name: Pack the source
         env:
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           name=${REPO#*/}
-          nix-build default.nix --out-link "$RUNNER_TEMP/out"
-          stage="$RUNNER_TEMP/stage/$name-${TAG#v}"
-          mkdir -p "$stage" release
-          cp -RL "$RUNNER_TEMP/out/." "$stage/"
-          archive="release/$name-${TAG#v}-x86_64-linux.tar.gz"
-          tar -C "$RUNNER_TEMP/stage" --owner=0 --group=0 -czf "$archive" "$name-${TAG#v}"
+          mkdir -p release
+          git archive --format=tar.gz --prefix="$name-${TAG#v}/" \
+            -o "release/$name-${TAG#v}.tar.gz" HEAD
       - name: Write checksums
         run: |
           set -euo pipefail

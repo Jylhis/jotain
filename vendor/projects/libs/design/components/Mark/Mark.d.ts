@@ -1,6 +1,7 @@
 import * as React from "react";
 
-export interface MarkProps {
+export interface MarkProps
+  extends React.HTMLAttributes<HTMLSpanElement> {
   /** Mark text; defaults to "jy" */
   children?: React.ReactNode;
 }

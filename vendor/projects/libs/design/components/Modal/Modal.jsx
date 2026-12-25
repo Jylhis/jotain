@@ -1,6 +1,7 @@
 import React from "react";
 import { Icon } from "../Icon/Icon.jsx";
 import { useBackdropDismiss, useDialogSync } from "./dismiss.js";
+import { useMergedRef } from "./focus.js";
 
 const FIELDS = "input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])";
 
@@ -16,11 +17,16 @@ function focusTarget(dlg, initialFocus, destructive) {
   if (field) return field;
   const buttons = dlg.querySelectorAll(".ds-modal__actions button:not([disabled])");
   if (!buttons.length) return null;
-  if (destructive) return buttons[0];
+  if (destructive) {
+    // The danger key never takes the opening focus, also when it is the first or only action.
+    const safe = [...buttons].find((b) => !b.classList.contains("ds-btn--danger"));
+    return safe || dlg.querySelector(".ds-modal__close");
+  }
   return dlg.querySelector(".ds-modal__actions .ds-btn--primary") || buttons[buttons.length - 1];
 }
 
-export function Modal({
+// forwardRef, since React 18 does not pass ref as a prop.
+export const Modal = React.forwardRef(function Modal({
   open,
   onClose,
   title,
@@ -33,8 +39,9 @@ export function Modal({
   onKeyDownCapture: consumerCapture,
   children,
   ...rest
-}) {
+}, outerRef) {
   const ref = React.useRef(null);
+  const setRef = useMergedRef(ref, outerRef);
   const titleId = React.useId();
 
   // Sync the `open` prop to the native <dialog>. showModal() gives us the
@@ -61,7 +68,7 @@ export function Modal({
 
   return (
     <dialog
-      ref={ref}
+      ref={setRef}
       className={"ds-modal" + (className ? " " + className : "")}
       aria-labelledby={titleId}
       onClose={handleClose}
@@ -76,7 +83,7 @@ export function Modal({
         </h2>
         <button
           type="button"
-          className="ds-modal__close"
+          className="ds-btn ds-btn--icon ds-modal__close"
           aria-label={closeLabel}
           onClick={() => ref.current && ref.current.close()}
         >
@@ -87,4 +94,4 @@ export function Modal({
       {actions ? <div className="ds-modal__actions">{actions}</div> : null}
     </dialog>
   );
-}
+});

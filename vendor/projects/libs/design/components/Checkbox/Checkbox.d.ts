@@ -1,7 +1,8 @@
 import * as React from "react";
 
 export interface CheckboxProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "children"> {
+  ref?: React.Ref<HTMLInputElement>;
   /** Text beside the box; clicking it toggles the box */
   label: React.ReactNode;
   /** Muted line under the label, linked via aria-describedby */
@@ -10,6 +11,8 @@ export interface CheckboxProps
   error?: string;
   /** The word before the error message; default "error" */
   errorLabel?: string;
+  /** The word after the label of a required control; default "required" */
+  requiredLabel?: string;
   /** Mixed state ("some of these"), set on the DOM node; it stays until the parent clears it */
   indeterminate?: boolean;
   /** Added to the input's own classes */

@@ -4,12 +4,12 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 function parseMonth(v) {
   if (!v) return null;
   const m = /^(\d{4})(?:-(\d{1,2}))?/.exec(String(v).trim());
-  if (!m) return null;
+  if (!m || (m[2] && (+m[2] < 1 || +m[2] > 12))) return null;
   return { y: +m[1], m: m[2] ? +m[2] - 1 : 0, hasMonth: !!m[2] };
 }
 
-function fmtMonth(p) {
-  return p.hasMonth ? MONTHS[p.m] + " " + p.y : String(p.y);
+function fmtMonth(p, months) {
+  return p.hasMonth ? months[p.m] + " " + p.y : String(p.y);
 }
 
 const iso = (p) =>
@@ -30,15 +30,15 @@ function toMonth(now) {
   return { y: d.getFullYear(), m: d.getMonth(), hasMonth: true };
 }
 
-function fmtDuration(start, end) {
-  if (!end) return null;
+const shortDuration = (y, mo) => [y ? y + "y" : "", mo ? mo + "m" : ""].filter(Boolean).join(" ");
+
+// A range between bare years has no known length: "2023 to 2025" is anything from one to three
+// years, so it gets no duration.
+function fmtDuration(start, end, format) {
+  if (!end || !start.hasMonth || !end.hasMonth) return null;
   const months = (end.y - start.y) * 12 + (end.m - start.m) + 1;
   if (months < 1) return null;
-  const y = Math.floor(months / 12);
-  const mo = months % 12;
-  if (y && mo) return y + "y " + mo + "m";
-  if (y) return y + "y";
-  return mo + "m";
+  return format(Math.floor(months / 12), months % 12);
 }
 
 export function CvEntry({
@@ -54,21 +54,29 @@ export function CvEntry({
   highlights = [],
   headingLevel = 3,
   now,
+  monthNames = MONTHS,
+  toLabel = "to",
+  presentLabel = "present",
+  formatDuration = shortDuration,
+  className,
+  ...rest
 }) {
   const s = parseMonth(start);
-  const e = end === "present" || end === true ? "present" : parseMonth(end);
+  // No end means the role goes on; an end that is not a date is left out of the range.
+  const e = !end || end === "present" || end === true ? "present" : parseMonth(end);
   let range = date;
   let duration = null;
   if (!range && s) {
-    const till = e === "present" || !end ? toMonth(now) : e;
+    const till = e === "present" ? toMonth(now) : e;
     range = (
       <>
-        <time dateTime={iso(s)}>{fmtMonth(s)}</time>
-        {" — "}
-        {e === "present" ? "present" : e ? <time dateTime={iso(e)}>{fmtMonth(e)}</time> : ""}
+        <time dateTime={iso(s)}>{fmtMonth(s, monthNames)}</time>
+        {e ? " " + toLabel + " " : null}
+        {e === "present" ? presentLabel : null}
+        {e && e !== "present" ? <time dateTime={iso(e)}>{fmtMonth(e, monthNames)}</time> : null}
       </>
     );
-    if (showDuration) duration = fmtDuration(s, till);
+    if (showDuration) duration = fmtDuration(s, till, formatDuration);
   }
 
   const H = "h" + Math.min(6, Math.max(1, headingLevel));
@@ -81,7 +89,7 @@ export function CvEntry({
   );
 
   return (
-    <article className="ds-cv">
+    <article className={"ds-cv" + (className ? " " + className : "")} {...rest}>
       <div className="ds-cv__head">
         <H className="ds-cv__role">{role}</H>
         {range ? (

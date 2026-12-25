@@ -1,6 +1,6 @@
-export function Legend({ title = "Legend", items = [], columns = 3 }) {
+export function Legend({ title = "Legend", items = [], columns = 3, className, ...rest }) {
   return (
-    <div className="ds-legend">
+    <div className={"ds-legend" + (className ? " " + className : "")} {...rest}>
       <div className="ds-legend__head">{title}</div>
       <div
         className="ds-legend__grid"

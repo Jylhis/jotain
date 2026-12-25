@@ -1,6 +1,7 @@
 import * as React from "react";
 
-export interface ProjectCardProps {
+export interface ProjectCardProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   title: string;
   description?: string;
   /** Topic chips, lowercase: ["nix", "flakes"] */

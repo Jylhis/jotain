@@ -1,6 +1,7 @@
 import * as React from "react";
 
-export interface TerminalProps {
+export interface TerminalProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   /** Title bar text, e.g. "user@host — zsh". Omit for a bare frame. */
   title?: string;
   /** Show the blinking caret (--color-cursor) on a trailing empty prompt line */
@@ -16,7 +17,8 @@ export interface TerminalProps {
  */
 export declare function Terminal(props: TerminalProps): React.JSX.Element;
 
-export interface TerminalLineProps {
+export interface TerminalLineProps
+  extends React.HTMLAttributes<HTMLDivElement> {
   /** The command as typed after the ❯ prompt */
   cmd?: string;
   /** Optional prompt context before the chevron, e.g. "~/code/jylhis" */

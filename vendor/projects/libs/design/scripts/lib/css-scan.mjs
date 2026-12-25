@@ -37,15 +37,17 @@ const closeOf = (s, open) => {
   return s.length;
 };
 
-// Items of a block: { prelude, items } for a rule, { prelude, items: null } for a statement.
-const parse = (s) => {
+// Items of a block: { prelude, items, pos } for a rule, { prelude, items: null, pos } for a
+// statement. `pos` is the offset of the prelude in the source; mask() keeps offsets.
+export const parse = (s, base = 0) => {
   const out = [];
   let i = 0;
   let start = 0;
   let paren = 0;
   const push = (end, items) => {
     const prelude = s.slice(start, end).trim();
-    if (prelude || items) out.push({ prelude, items });
+    const pos = base + start + s.slice(start, end).search(/\S|$/);
+    if (prelude || items) out.push({ prelude, items, pos });
   };
   while (i < s.length) {
     const c = s[i];
@@ -56,7 +58,7 @@ const parse = (s) => {
       start = i + 1;
     } else if (c === "{") {
       const close = closeOf(s, i);
-      push(i, parse(s.slice(i + 1, close)));
+      push(i, parse(s.slice(i + 1, close), base + i + 1));
       i = close;
       start = close + 1;
     }
@@ -66,7 +68,7 @@ const parse = (s) => {
   return out;
 };
 
-const splitTop = (text) => {
+export const splitTop = (text) => {
   const parts = [];
   let depth = 0;
   let from = 0;

@@ -1,6 +1,7 @@
 import * as React from "react";
 
-export interface DividerProps {
+export interface DividerProps
+  extends React.HTMLAttributes<HTMLElement> {
   /** Lowercase mono label set between two hairlines — e.g. "experience", "skills" */
   label?: React.ReactNode;
   children?: React.ReactNode;

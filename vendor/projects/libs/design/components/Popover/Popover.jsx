@@ -7,6 +7,8 @@ const place = (trigger, panel, align) => {
   const r = trigger.getBoundingClientRect();
   const gap = 4;
   const edge = 8;
+  // Lifting the cap to measure lets the browser reset a scrolled panel: keep the position.
+  const scrolled = panel.scrollTop;
   panel.style.removeProperty("--ds-pop-max-h");
   const w = panel.offsetWidth;
   const h = panel.offsetHeight;
@@ -24,6 +26,8 @@ const place = (trigger, panel, align) => {
   const y = useBelow ? r.bottom + gap : r.top - gap - height;
   panel.style.setProperty("--ds-pop-x", `${Math.round(x)}px`);
   panel.style.setProperty("--ds-pop-y", `${Math.round(y)}px`);
+  if (panel.scrollTop !== scrolled) panel.scrollTop = scrolled;
+  return useBelow ? "below" : "above";
 };
 
 // The native invoker (popovertarget) lets light dismiss tell a click on the
@@ -85,22 +89,47 @@ export function Popover({
   React.useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return undefined;
-    const reposition = () => place(triggerRef.current, panel, latest.current.align);
+    // A scroll inside the panel does not move its trigger: placing it again would fight the reader.
+    const reposition = (e) => {
+      if (e && e.type === "scroll" && panel.contains(e.target)) return;
+      place(triggerRef.current, panel, latest.current.align);
+    };
+    // The panel extends from its trigger (design(7) Surface motion): `data-side` picks the
+    // edge, without a transition, and `data-open` then runs from there.
+    const extend = () => {
+      panel.dataset.side = place(triggerRef.current, panel, latest.current.align);
+      panel.style.transition = "none";
+      panel.getBoundingClientRect();
+      panel.style.transition = "";
+      panel.dataset.open = "";
+    };
+    // Tab may leave the panel, since it traps no focus; an open panel must not cover what takes
+    // focus next, so it closes. No relatedTarget means the window lost focus, or a press on
+    // plain text: both keep it open.
+    const onFocusOut = (e) => {
+      const to = e.relatedTarget;
+      if (!to || panel.contains(to) || triggerRef.current.contains(to)) return;
+      if (panel.matches(":popover-open")) panel.hidePopover();
+    };
     // A closed panel cannot be measured: it opens invisible and is shown once placed,
     // so the first frame never shows it at the previous position.
     const onBeforeToggle = (e) => {
       if (e.newState === "open") panel.style.visibility = "hidden";
-      else panel.style.visibility = "";
+      else {
+        panel.style.visibility = "";
+        delete panel.dataset.open;
+      }
     };
     const onToggle = (e) => {
       const isOpen = e.newState === "open";
       setOpen(isOpen);
       try {
         if (isOpen) {
-          reposition();
+          extend();
           window.addEventListener("resize", reposition);
           window.addEventListener("scroll", reposition, true);
         } else {
+          delete panel.dataset.open;
           window.removeEventListener("resize", reposition);
           window.removeEventListener("scroll", reposition, true);
         }
@@ -118,9 +147,14 @@ export function Popover({
     };
     panel.addEventListener("beforetoggle", onBeforeToggle);
     panel.addEventListener("toggle", onToggle);
+    const button = triggerRef.current;
+    panel.addEventListener("focusout", onFocusOut);
+    button.addEventListener("focusout", onFocusOut);
     return () => {
       panel.removeEventListener("beforetoggle", onBeforeToggle);
       panel.removeEventListener("toggle", onToggle);
+      panel.removeEventListener("focusout", onFocusOut);
+      button.removeEventListener("focusout", onFocusOut);
       window.removeEventListener("resize", reposition);
       window.removeEventListener("scroll", reposition, true);
     };

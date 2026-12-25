@@ -40,6 +40,8 @@ export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> 
    * identifies the row (a name, an id).
    */
   rowHeader?: boolean;
+  /** Accessible name of the scrolling frame when there is no caption; default "table" */
+  regionLabel?: string;
 }
 
 /** Presentational data table. Mono cells, hairline rows between ink rules; stacks or scrolls on phones. No sorting/paging state — the parent owns the data. */

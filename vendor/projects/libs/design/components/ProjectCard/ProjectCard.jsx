@@ -9,11 +9,16 @@ export function ProjectCard({
   subtle = false,
   href,
   headingLevel = 3,
+  className,
+  ...rest
 }) {
   const TitleTag = href ? "a" : "span";
   const Heading = `h${headingLevel}`;
   return (
-    <div className={"ds-card" + (subtle ? " ds-card--subtle" : "")}>
+    <div
+      className={"ds-card" + (subtle ? " ds-card--subtle" : "") + (className ? " " + className : "")}
+      {...rest}
+    >
       <div className="ds-card__head">
         <Heading className="ds-card__title">
           <TitleTag href={href}>{title}</TitleTag>

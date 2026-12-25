@@ -1,8 +1,12 @@
 import { Icon } from "../Icon/Icon.jsx";
 
-export function EntryGrid({ items = [], columns = 4 }) {
+export function EntryGrid({ items = [], columns = 4, className, style, ...rest }) {
   return (
-    <ul className="ds-entrygrid" style={{ "--ds-entry-cols": columns }}>
+    <ul
+      className={"ds-entrygrid" + (className ? " " + className : "")}
+      style={{ "--ds-entry-cols": columns, ...style }}
+      {...rest}
+    >
       {items.map((it, i) => (
         <li className="ds-entrygrid__cell" key={i}>
           <a className="ds-entrygrid__link" href={it.href || "#"}>

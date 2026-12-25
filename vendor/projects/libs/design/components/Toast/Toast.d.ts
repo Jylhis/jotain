@@ -1,12 +1,13 @@
 import * as React from "react";
 
-export interface ToastProps {
+export interface ToastProps
+  extends React.HTMLAttributes<HTMLDivElement> {
   /** Each kind pairs an Icon and a word with its colour */
   kind?: "info" | "ok" | "warn" | "err";
   children?: React.ReactNode;
   /** Adds a dismiss control; the consumer owns dismissal, the system sets no timer */
   onDismiss?: () => void;
-  /** The label before the message; defaults to note, done, warning or failed by kind */
+  /** The label before the message; defaults to note, done, warning or error by kind */
   kindLabel?: string;
   /** Accessible name of the dismiss button; default "dismiss" */
   dismissLabel?: string;
@@ -14,7 +15,8 @@ export interface ToastProps {
   action?: { label: string; onClick: () => void };
 }
 
-export interface ToastStackProps {
+export interface ToastStackProps
+  extends React.HTMLAttributes<HTMLDivElement> {
   children?: React.ReactNode;
   position?: "bottom" | "top";
 }

@@ -126,7 +126,7 @@ export const zScale = (core) =>
       .map(([k, v]) => [ql(`--z-${k}`), String(v)]),
   );
 
-// The order is the order of the blocks across design.7 and design-terminal.7; a page keeps its blocks in this order.
+// The order is the order of the blocks across design.7, design-maintenance.7 and design-terminal.7; a page keeps its blocks in this order.
 export const renderBlocks = ({ core, theme }, icons) => ({
   aliases: aliasList(theme),
   "type-scale": typeScale(core),

@@ -15,7 +15,7 @@ export function Accordion({ items = [], exclusive = false, className, ...rest })
         >
           <summary className="ds-accordion__summary">
             <span className="ds-accordion__title">{it.title}</span>
-            {it.meta ? <span className="ds-accordion__meta">{it.meta}</span> : null}
+            {it.meta != null ? <span className="ds-accordion__meta">{it.meta}</span> : null}
           </summary>
           <div className="ds-accordion__panel">{it.content}</div>
         </details>

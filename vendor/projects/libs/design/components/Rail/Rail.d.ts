@@ -8,7 +8,8 @@ export interface RailItem {
   label: React.ReactNode;
 }
 
-export interface RailProps {
+export interface RailProps
+  extends React.HTMLAttributes<HTMLElement> {
   items?: RailItem[];
   /** id of the section being read; that link gets aria-current="location" */
   activeId?: string;

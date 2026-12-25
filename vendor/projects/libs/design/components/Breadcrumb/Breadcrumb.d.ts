@@ -6,7 +6,8 @@ export interface BreadcrumbItem {
   href?: string;
 }
 
-export interface BreadcrumbProps {
+export interface BreadcrumbProps
+  extends React.HTMLAttributes<HTMLElement> {
   items?: BreadcrumbItem[];
   /** SPA navigation hook, called instead of following the link; not for modified or non-primary clicks */
   onNavigate?: (href: string, item: BreadcrumbItem, e: React.MouseEvent) => void;

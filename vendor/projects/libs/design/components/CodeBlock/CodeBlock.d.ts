@@ -1,9 +1,10 @@
 import * as React from "react";
 
-export interface CodeBlockProps {
+export interface CodeBlockProps
+  extends React.HTMLAttributes<HTMLDivElement> {
   /** File tab above the block, e.g. "config/devenv.nix" */
   filename?: string;
-  /** Accessible name of the scrolling block; defaults to the filename, else "code" */
+  /** Accessible name of the scrolling block; defaults to the filename. A named block is a region landmark, an unnamed one a group called "code" */
   label?: string;
   /** Code content — plain text, or spans with a .ds-tok-<role> class: keyword, string,
    * number, function, builtin, type, variable, comment, docstring, tag */

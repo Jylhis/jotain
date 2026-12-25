@@ -7,6 +7,9 @@ export function Cell({
   affordance = "\u203a",
   mono = false,
   numeric = false,
+  selected,
+  className,
+  ...rest
 }) {
   // The affordance glyph is rule-coloured so a tappable row reads as operable
   // in grayscale as well as in colour; a static row omits it entirely.
@@ -16,10 +19,15 @@ export function Cell({
     "ds-cell__value" + (numeric ? " ds-cell__value--numeric" : mono ? " ds-cell__value--mono" : "");
   return (
     <Tag
-      className={"ds-cell" + (interactive ? " ds-cell--interactive" : "")}
+      className={
+        "ds-cell" + (interactive ? " ds-cell--interactive" : "") + (selected ? " is-selected" : "")
+        + (className ? " " + className : "")
+      }
+      aria-current={selected ? "true" : undefined}
       href={href}
       onClick={onClick}
       type={Tag === "button" ? "button" : undefined}
+      {...rest}
     >
       <span className="ds-cell__key">
         {label}

@@ -18,6 +18,8 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
   error?: string;
   /** The word before the error message; default "error" */
   errorLabel?: string;
+  /** The word after the label of a required control; default "required" */
+  requiredLabel?: string;
 }
 
 /** Native select in the Field box. On phones it opens the system picker. */

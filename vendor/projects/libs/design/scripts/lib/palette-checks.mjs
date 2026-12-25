@@ -11,8 +11,12 @@ export const NEAR = 0.04;
 export const RAMP_NEAR = 0.012;
 export const RAMP_L_STEP = 0.01;
 export const CVD_FLOOR = 0.05;
+// The chart series hold a red, a green and a tan (1, 4 and 5) that come close for a dichromat. A
+// chart labels its series directly, so that is allowed; the floor keeps them from getting closer.
+export const CHART_CVD_FLOOR = 0.02;
 export const RAMPS = ["ground", "ink"];
 const STATUS = ["status-err", "status-warn", "status-ok", "status-info"];
+const SERIES = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
 const PREFIX = "palette.";
 
 const dist = (a, b) => Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b);
@@ -99,13 +103,18 @@ const rampProblems = (theme) =>
       .map(([name, p]) => `${mode}: palette.${name} has ramp "${p.ramp}"; a ramp is one of ${RAMPS.join(", ")}`),
   );
 
-// Status colours stay apart for people who do not see red or green.
-const visionProblems = (theme, mode) =>
-  pairs(STATUS).flatMap(([a, b]) =>
+// Status colours, and more loosely the chart series, stay apart for people who do not see red or
+// green.
+const visionProblems = (theme, mode) => [
+  ...apart(theme.status, STATUS, CVD_FLOOR, mode),
+  ...apart(theme.chart, SERIES, CHART_CVD_FLOOR, mode),
+];
+const apart = (roles, names, floor, mode) =>
+  pairs(names).flatMap(([a, b]) =>
     CVD_KINDS.flatMap((kind) => {
-      const d = dist(simulate(theme.status[a][mode], kind), simulate(theme.status[b][mode], kind));
-      return d < CVD_FLOOR
-        ? [`${mode}: ${a} and ${b} are ${d.toFixed(3)} apart under ${kind}, floor ${CVD_FLOOR}`]
+      const d = dist(simulate(roles[a][mode], kind), simulate(roles[b][mode], kind));
+      return d < floor
+        ? [`${mode}: ${a} and ${b} are ${d.toFixed(3)} apart under ${kind}, floor ${floor}`]
         : [];
     }),
   );

@@ -69,6 +69,13 @@ export const shadowKey = (layers) =>
     layers.map((l) => [l.offsetX, l.offsetY, l.blur, l.spread].map(px).concat(l.color.hex, l.color.alpha ?? 1)),
   );
 
+// A CSS font stack → its family names, or null. A name holds letters, digits, spaces and
+// hyphens only, so nothing in it can end the declaration it is written into.
+export const parseStack = (text) => {
+  const names = String(text).split(",").map((n) => /^(["']?)([\w -]+)\1$/.exec(n.trim())?.[2].trim());
+  return names.every(Boolean) ? names : null;
+};
+
 // Names whose value follows other tokens: reported against the repo, never written.
 const DERIVED = /^(code-|scrim$|syntax-tag$)|-foreground$/;
 
@@ -77,8 +84,6 @@ const DERIVED = /^(code-|scrim$|syntax-tag$)|-foreground$/;
 // `has(path)` tells whether the path exists in the sources; roles are never created.
 export const colorTarget = (name, has) => {
   const n = name.replace(/^color-/, "");
-  const ramp = /^(.+)-([1-7])$/.exec(n);
-  if (ramp && has(["ramp", ramp[1]])) return { path: ["ramp", ramp[1], ramp[2]] };
   if (n === "primary-foreground") return has(["color", "on-primary"]) ? { path: ["color", "on-primary"] } : { unknown: true };
   if (DERIVED.test(n)) return { derived: true };
   const ansi = /^ansi-(\d+)$/.exec(n);
@@ -93,7 +98,7 @@ export const colorTarget = (name, has) => {
     [/^syntax-(.+)$/, (m) => ["syntax", m[1]]],
     [/^status-(.+)$/, (m) => ["status", m[1]]],
     [/^chart-(\d+|ink)$/, (m) => ["chart", m[1]]],
-    [/^halftone-dot$/, () => ["overlay", "halftone-dot"]],
+    [/^(halftone-dot|highlight|highlight-strong|hairline)$/, (m) => ["overlay", m[1]]],
   ];
   for (const [re, to] of table) {
     const m = re.exec(n);

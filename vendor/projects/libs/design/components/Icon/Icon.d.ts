@@ -38,7 +38,7 @@ export type IconName =
   | "warning"
   | "wifi";
 
-export interface IconProps {
+export interface IconProps extends Omit<React.SVGAttributes<SVGSVGElement>, "name"> {
   /** Which icon to draw */
   name: IconName;
   /** Square size in px or any CSS length; defaults to 1.25em through .ds-icon */

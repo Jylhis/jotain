@@ -1,6 +1,7 @@
 import * as React from "react";
 
 export interface DrawerProps extends Omit<React.DialogHTMLAttributes<HTMLDialogElement>, "title"> {
+  ref?: React.Ref<HTMLDialogElement>;
   open: boolean;
   /** Called after Escape, the close button or a backdrop click; the parent sets open=false, or the drawer opens again */
   onClose?: () => void;

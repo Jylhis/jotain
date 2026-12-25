@@ -1,7 +1,7 @@
-export function Plate({ corner, cornerRight, scale, children }) {
+export function Plate({ corner, cornerRight, scale, children, className, ...rest }) {
   const head = corner || cornerRight;
   return (
-    <div className="ds-plate">
+    <div className={"ds-plate" + (className ? " " + className : "")} {...rest}>
       {head ? (
         <div className="ds-plate__head">
           <span>{corner}</span>

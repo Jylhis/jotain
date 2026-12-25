@@ -1,6 +1,7 @@
 import * as React from "react";
 
-export interface KbdProps {
+export interface KbdProps
+  extends React.HTMLAttributes<HTMLElement> {
   /** Multiple keys render as a chord: ["⌘","K"] or ["g","t"] */
   keys?: string[];
   /** Accent variant — for the canonical shortcut on the page only */

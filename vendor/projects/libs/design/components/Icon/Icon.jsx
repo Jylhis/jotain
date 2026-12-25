@@ -107,7 +107,7 @@ const SHAPES = {
   ),
 };
 
-export function Icon({ name, size, label, className }) {
+export function Icon({ name, size, label, className, style: own, ...rest }) {
   const shapes = SHAPES[name];
   if (!shapes) return null;
   const cls = "ds-icon" + (className ? " " + className : "");
@@ -120,9 +120,10 @@ export function Icon({ name, size, label, className }) {
     <svg
       className={cls}
       viewBox="0 0 24 24"
-      style={style}
+      style={own ? { ...style, ...own } : style}
       focusable="false"
       {...a11y}
+      {...rest}
     >
       {shapes}
     </svg>

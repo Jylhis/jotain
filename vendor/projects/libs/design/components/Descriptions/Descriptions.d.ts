@@ -9,8 +9,11 @@ export interface DescriptionItem {
   span?: number;
 }
 
-export interface DescriptionsProps {
+export interface DescriptionsProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   title?: React.ReactNode;
+  /** Heading level of the title, so it nests in the page outline; default 3 */
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
   items?: DescriptionItem[];
   /** Grid columns; collapses to one below the sm breakpoint */
   columns?: number;

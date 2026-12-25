@@ -8,7 +8,8 @@ export interface RadioOption {
   disabled?: boolean;
 }
 
-export interface RadioGroupProps {
+export interface RadioGroupProps
+  extends Omit<React.HTMLAttributes<HTMLFieldSetElement>, "onChange" | "defaultValue"> {
   /** The question the group answers; rendered as the fieldset legend */
   legend: React.ReactNode;
   /** Shared input name; generated when omitted */
@@ -26,6 +27,10 @@ export interface RadioGroupProps {
   error?: string;
   /** The word before the error message; default "error" */
   errorLabel?: string;
+  /** One option must be chosen: sets `required` on the radios and shows the word after the legend */
+  required?: boolean;
+  /** The word after the label of a required control; default "required" */
+  requiredLabel?: string;
 }
 
 /** One choice from a short list: a fieldset of native radios. Use Select past about six options. */

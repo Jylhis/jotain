@@ -27,6 +27,7 @@ export function Table({
   zebra = false,
   layout = "stack",
   rowHeader = false,
+  regionLabel = "table",
   className,
   ...rest
 }) {
@@ -45,23 +46,25 @@ export function Table({
     // A row header names its row for screen readers; opt in with rowHeader.
     if (rowHeader && c === 0)
       return (
-        <th key={col.key} {...props} scope="row" role="rowheader">
+        <th key={c} {...props} scope="row" role="rowheader">
           {row[col.key]}
         </th>
       );
     return (
-      <td key={col.key} {...props} role="cell">
+      <td key={c} {...props} role="cell">
         {row[col.key]}
       </td>
     );
   };
+  // A column may be called `key`; its cells are data then, and need not be unique.
+  const keyed = !columns.some((col) => col.key === "key");
   const table = (
     <table className={cls} role="table" {...rest}>
       {caption ? <caption id={captionId}>{caption}</caption> : null}
       <thead role="rowgroup">
         <tr role="row">
-          {columns.map((col) => (
-            <th key={col.key} scope="col" role="columnheader" data-align={col.align || undefined}>
+          {columns.map((col, c) => (
+            <th key={c} scope="col" role="columnheader" data-align={col.align || undefined}>
               {col.label}
             </th>
           ))}
@@ -69,7 +72,7 @@ export function Table({
       </thead>
       <tbody role="rowgroup">
         {rows.map((row, i) => (
-          <tr key={row.key ?? i} role="row">
+          <tr key={(keyed ? row.key : undefined) ?? i} role="row">
             {columns.map((col, c) => cell(row, col, c))}
           </tr>
         ))}
@@ -77,7 +80,7 @@ export function Table({
     </table>
   );
   if (layout !== "scroll") return table;
-  const name = caption ? { "aria-labelledby": captionId } : { "aria-label": "table" };
+  const name = caption ? { "aria-labelledby": captionId } : { "aria-label": regionLabel };
   return (
     <div className="ds-table-scroll" role="region" tabIndex={0} {...name}>
       {table}

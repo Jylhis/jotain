@@ -2,12 +2,12 @@ import { Icon } from "../Icon/Icon.jsx";
 
 const STATE_WORDS = { done: "done", current: "current", todo: "todo" };
 
-export function Steps({ steps = [], current = 0, orientation = "vertical", stateLabels }) {
+export function Steps({ steps = [], current = 0, orientation = "vertical", stateLabels, className, ...rest }) {
   const words = Object.fromEntries(
     Object.entries(STATE_WORDS).map(([k, w]) => [k, (stateLabels && stateLabels[k]) ?? w]),
   );
   return (
-    <ol className={"ds-steps ds-steps--" + orientation}>
+    <ol className={"ds-steps ds-steps--" + orientation + (className ? " " + className : "")} {...rest}>
       {steps.map((s, i) => {
         const state = i < current ? "done" : i === current ? "current" : "todo";
         const glyph =
