@@ -1,0 +1,70 @@
+---
+title: Quickstart
+description: Launch the full configuration and review a small Git repository
+---
+
+# Quickstart
+
+<!-- Assisted-by: Codex:GPT-6 -->
+
+## Launch from a checkout
+
+Use an `x86_64-linux` machine with Nix, Git, a graphical session, and `just`.
+Clone the repository and launch the configuration from the checkout:
+
+```bash
+git clone https://github.com/Jylhis/jotain
+cd jotain
+just run-built
+```
+
+The recipe builds Emacs and opens the project's dashboard. The first build downloads
+the Nix closure and may compile Emacs if the binary cache cannot supply it.
+The checkout is the Emacs init directory. Trial state such as the native compilation
+cache and review queues goes under `var/` in the checkout, and local packages can go
+under `elpa/`. Your usual `~/.emacs.d` init is bypassed.
+
+For an installed daemon, see
+[Installation](/installation) and [Launching Emacs](/usage/launching).
+
+## Review your first file
+
+Use an existing Git checkout, or make a small one in a shell:
+
+```bash
+trial_repo="$(mktemp -d)"
+git -C "$trial_repo" init
+printf '# Sample project\n' > "$trial_repo/example.md"
+git -C "$trial_repo" add example.md
+printf '%s/example.md\n' "$trial_repo"
+```
+
+1. In Emacs, press `C-x C-f` and open the printed path to `example.md`.
+2. Press `C-x g` to open Magit and see the staged file. Use `C-x b` to return to
+   the `example.md` buffer.
+3. Press `C-x p R` to open the project's review queue. Put point on the file's
+   heading and press `RET` to open the file read-only. Back in the queue, press
+   `t` and select `DONE` to record your progress.
+
+The review status is saved in the queue. See the
+[review guide](/usage/review) for notes and pull requests.
+
+## Find help or diagnose a launch
+
+- `C-h i d m Emacs config RET` opens this manual inside Emacs.
+- The [keybindings reference](/keybindings) lists other project and editing commands.
+- If startup reports an init error, run `just run-built --debug-init` from
+  the same checkout.
+- To try a daemon alongside an existing Emacs daemon, follow the named daemon
+  example in [Launching Emacs](/usage/launching).
+
+## Working on the configuration
+
+In the project shell, `just test` runs ERT if an Emacs executable is on `PATH`.
+`just nix-check` runs the project checks through Nix. `just fmt` formats the
+project, and `just clean` removes compiled files, the native compilation cache,
+and the `result` link.
+
+The root command `just update` updates the tree's nixtamal pins. Run
+`just cache-parity` in the project to check that the default Emacs builds still
+match their prebuilt equivalents.

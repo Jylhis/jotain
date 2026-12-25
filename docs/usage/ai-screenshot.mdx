@@ -1,0 +1,49 @@
+---
+title: AI Screenshots
+description: Let an AI assistant capture the Emacs frame and see how the config renders — interactively via MCP or headless under Xvfb
+---
+
+# AI Screenshots
+
+This configuration can render the current frame to an image file so an AI assistant
+(or you) can *see* how Emacs looks. The capture uses the built-in
+`x-export-frames`, which draws the frame straight to PNG/SVG/PDF on
+cairo builds, with no external screenshot tool. The technique follows
+[Automating Emacs Screenshots (Emacs Redux)][article-1].
+
+Two entry points share the same code: an interactive command for live
+sessions, and a headless `just` recipe for environments without a
+display, such as CI or a cloud agent container.
+
+## `M-x my-screenshot`
+
+Captures the selected frame to `var/screenshots/<timestamp>.png`;
+interactively, the path is echoed and pushed onto the kill ring. From
+Lisp, the output file and format are parameters:
+
+```elisp
+(my-screenshot)                    ; var/screenshots/<timestamp>.png
+(my-screenshot "/tmp/frame.svg" 'svg)
+```
+
+It needs a graphical frame on a cairo build (the configuration's Linux pgtk GUI
+qualifies). It signals a `user-error` on tty frames and on builds
+without `x-export-frames`: `noGui`.
+
+## The `emacs_screenshot` MCP tool
+
+`init-ai.el` registers the command as a custom MCP tool with
+[claude-code-ide][article-2], so a Claude Code session attached to
+Emacs (`C-c q`) can call `emacs_screenshot`, get back the image path,
+and read the file.
+
+The tool needs `claude-code-ide-enable-mcp-server`, which the configuration sets
+in the `claude-code-ide` block. It starts a small loopback-only MCP
+server per Claude session, which also serves claude-code-ide's built-in
+Emacs tools.
+
+A typical exchange: ask Claude *"take a screenshot and check the
+mode line"*; it calls `emacs_screenshot`, then views the returned PNG.
+
+[article-1]: https://emacsredux.com/blog/2026/07/03/automating-emacs-screenshots/
+[article-2]: https://github.com/manzaltu/claude-code-ide.el

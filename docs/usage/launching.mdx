@@ -1,0 +1,155 @@
+---
+title: Launching Emacs
+description: Pick the right launch pattern for the task — one-shot, daemon + client, or `-Q -nw` quick edit
+---
+
+# Launching Emacs
+
+<!-- Assisted-by: Codex:GPT-6 -->
+
+<Note>
+The project shell provides tooling only; there is no `emacs` binary in it.
+The supported launch path is **`just run-built`**: build Emacs via Nix,
+then launch it with this configuration.
+</Note>
+
+This configuration supports three launch patterns. They're complementary: pick the
+one that fits the task.
+
+## One-shot
+
+A fresh `emacs` process every time. Loads the full config and
+pays package-init cost on every launch.
+
+```bash
+just run-built               # build, then launch result/bin/emacs
+just run-built --debug-init  # arguments are passed on to Emacs
+```
+
+`just run-built` builds the full distribution (`just build`) and
+launches `./result/bin/emacs --init-directory=<checkout>`, so it never touches
+`~/.emacs.d`. The first run pays a `nix build` (usually a binary-cache
+pull).
+
+Best for sanity checks and trying out config changes; the startup cost
+adds up for day-to-day editing.
+
+## Daemon + client
+
+Start Emacs once as a server and reuse it via lightweight clients. The
+first frame is slow; every frame after is instant.
+
+### In the repo (development)
+
+In the first terminal, from the project directory with the project shell active,
+start a named daemon. The name `emacs-config-trial` keeps these clients separate from
+your default Emacs daemon.
+
+```bash
+just build
+./result/bin/emacs --fg-daemon=emacs-config-trial --init-directory="$PWD"
+```
+
+Leave that terminal running. In a second terminal, from the same directory, open a
+graphical or terminal frame:
+
+```bash
+./result/bin/emacsclient -s emacs-config-trial -c
+./result/bin/emacsclient -s emacs-config-trial -t
+```
+
+To stop the trial daemon, press `Ctrl+C` in the first terminal or run:
+
+```bash
+./result/bin/emacsclient -s emacs-config-trial -e '(kill-emacs)'
+```
+
+### As an installed user (home-manager)
+
+The `services.emacsConfig` module ships:
+
+- The daemon, run by Home Manager's `services.emacs` as the systemd user
+  service `emacs.service`. `services.emacs.startWithUserSession` controls
+  whether it starts with the session, and `services.emacs.socketActivation.enable`
+  adds `emacs.socket`.
+- `emacs-config-editor`: `emacsclient --tty`, falling back to `emacs -nw`
+  when no daemon is running. Set as `$EDITOR` when
+  `services.emacsConfig.defaultEditor = true`.
+- `emacs-config-visual`: `emacsclient --create-frame`. Set as `$VISUAL` by
+  the same option.
+- `emacsctl {start|stop|status|restart|logs}` to manage the daemon (see
+  below).
+- A `.desktop` entry (`emacsclient.desktop`) for a GUI client, enabled by
+  `services.emacs.client.enable`.
+
+See *Module Options* in the appendix for the full option reference.
+
+### Shell aliases
+
+Inspired by [Rahul Juliato's launching-emacs-terminal post][article-1],
+the module can install short aliases for the daemon and clients:
+
+```nix
+services.emacsConfig = {
+  enable = true;
+  shellAliases.enable = true;
+  # shellAliases.prefix = "j";   # for "jemd"/"jem"/"jemg"
+};
+```
+
+| Alias | Expands to                              |
+| ----- | --------------------------------------- |
+| `emd` | `emacs --fg-daemon` (wrapped)           |
+| `em`  | `emacs-config-editor` (`emacsclient --tty`)   |
+| `emg` | `emacs-config-visual` (`emacsclient -c`)      |
+
+They are added to the bash, zsh, and fish `shellAliases` that
+home-manager manages.
+
+### Managing the daemon (`emacsctl`)
+
+`emd` starts a *foreground* daemon. The supervised daemon (the
+`emacs` systemd user service) is managed
+with `emacsctl`, which is always on `PATH` when the module is enabled,
+whatever `shellAliases.enable` says:
+
+| Command            | Runs (systemd --user)                              |
+| ------------------ | -------------------------------------------------- |
+| `emacsctl status`  | `systemctl --user status emacs.service` (default)  |
+| `emacsctl start`   | `systemctl --user start emacs.service`             |
+| `emacsctl stop`    | `systemctl --user stop emacs.socket emacs.service` |
+| `emacsctl restart` | `systemctl --user restart emacs.socket emacs.service` |
+| `emacsctl logs`    | `journalctl --user -u emacs.service -f`            |
+
+`stop` and `restart` include `emacs.socket` only when socket activation is on.
+
+## Quick edit (`-Q -nw`)
+
+For a stripped-down Emacs (editing `/etc/hosts` over SSH, a typo in a
+200 MB log file, a demo without custom bindings), bypass the configuration with any
+`emacs` on the host or the Nix-built one:
+
+```bash
+./result/bin/emacs -Q -nw --eval "(load-theme 'wombat t)"
+```
+
+This is the pattern [Rahul Juliato describes in basic-emacs-alias][article-2].
+`-Q` skips `early-init.el`, `init.el`, site-lisp, and `~/.emacs.d/`;
+`-nw` stays in the current terminal; wombat keeps it readable on dark
+terminals. As a shell alias:
+
+```bash
+alias eq='emacs -Q -nw --eval "(load-theme '\''wombat t)"'
+```
+
+## Which one to use
+
+| Situation                               | Use                  |
+| --------------------------------------- | -------------------- |
+| First-time setup, sanity checks         | `just run-built`     |
+| Day-to-day editing, fast frame opens    | daemon + `em`/`emg`  |
+| Sysadmin SSH session, ad-hoc edit       | `emacs -Q -nw` alias |
+| Debugging a config regression           | `just run-built --debug-init` |
+
+[article-1]: https://rahuljuliato.com/posts/launching-emacs-terminal
+[article-2]: https://rahuljuliato.com/posts/basic-emacs-alias

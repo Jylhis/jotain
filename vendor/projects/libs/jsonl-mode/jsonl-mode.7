@@ -1,0 +1,112 @@
+.\" Assisted-by: Claude Code:claude-sonnet-5-5
+.Dd December 1, 2026
+.Dt JSONL-MODE 7
+.Os
+.Sh NAME
+.Nm jsonl-mode
+.Nd Emacs major mode for JSON Lines files with a drawn pretty view
+.Sh DESCRIPTION
+.Nm
+is the project of the Emacs package
+.Sy jsonl-mode .
+The major mode
+.Ic jsonl-mode
+is derived from
+.Ic json-ts-mode
+and shows
+.Dq JSONL
+in the mode line.
+A JSON Lines file holds one JSON value per line.
+The tree-sitter JSON grammar parses a sequence of values, so highlighting needs
+nothing extra.
+The mode needs Emacs 29.1 and the tree-sitter JSON grammar.
+The package adds no
+.Va auto-mode-alist
+entry.
+.Pp
+The buffer-local minor mode
+.Ic jsonl-pretty-mode
+shows each record pretty printed.
+The view is drawn with a
+.Va jsonl-display
+text property, which the mode aliases to
+.Va display
+through
+.Va char-property-alias-alist .
+A jit-lock function draws only the visible lines.
+The buffer text, the modified flag and the undo list do not change because of
+the drawing, so saving writes what was typed.
+An empty
+.Ql {}
+or
+.Ql []
+stays as it is.
+Blanks between tokens are hidden, so a record that already has spaces after
+colons does not show them twice.
+Killed text carries no drawing property.
+Turning the mode off, or switching the buffer to another major mode, removes the
+drawing from the whole buffer even when it is narrowed.
+.Pp
+.Ic jsonl-mode
+turns
+.Ic jsonl-pretty-mode
+on when the buffer is at most
+.Va jsonl-pretty-max-size
+characters.
+A bigger buffer is raw with
+.Va truncate-lines
+on.
+.Ic jsonl-pretty-mode
+toggles the view either way.
+.Sh VARIABLES
+.Bl -tag -width Ds
+.It Va jsonl-pretty-max-size
+Largest buffer size that turns the pretty view on.
+The default is 1 MiB.
+.It Va jsonl-pretty-indent
+Spaces for each nesting level.
+The default is 2.
+.It Va jsonl-read-only-regexp
+A regexp, or nil, the default.
+When it is a string and matches the file name of the buffer, the buffer is made
+read-only with
+.Ic read-only-mode ,
+so
+.Ql C-x C-q
+unlocks it by hand.
+A directory-local value arrives after the mode body ran, so the mode applies the
+option from
+.Va hack-local-variables-hook .
+The option is safe as a local variable.
+.El
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa jsonl-mode.el
+The package.
+.It Pa test/jsonl-mode-test.el
+The ERT suite.
+It needs the tree-sitter JSON grammar and skips the drawing tests without it.
+.It Pa package.nix
+The Nix build, through
+.Pa platform/kit/elisp-lib.nix .
+.El
+.Sh EXAMPLES
+Run the tests and the lints:
+.Bd -literal -offset indent
+just test
+just lint-elisp
+.Ed
+.Pp
+Open the TODO files read-only in a directory-local file:
+.Bd -literal -offset indent
+((jsonl-mode . ((jsonl-read-only-regexp . "/TODO[^/]*\\\\.jsonl\\\\'"))))
+.Ed
+.Sh SEE ALSO
+.Xr emacs 7 ,
+.Xr kit 7
+.Sh CAVEATS
+Text properties belong to the text, which an indirect buffer shares with its base
+buffer.
+Turning
+.Ic jsonl-pretty-mode
+off in an indirect buffer therefore removes the drawing from the base buffer too.
