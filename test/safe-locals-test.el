@@ -19,7 +19,7 @@
   (my-project--compile-multi-config-safe-p value))
 
 (ert-deftest safe-locals-test-compile-multi-accepts ()
-  "Well-formed string pairs are safe, with any kind of key."
+  "Well-formed string pairs are safe under t, a mode or a regexp."
   (should (safe-locals-test--config-safe-p '((t ("just check" . "just check")))))
   (should (safe-locals-test--config-safe-p
            '((t ("just check" . "just check") ("just test" . "just test"))
@@ -35,6 +35,9 @@
   (should-not (safe-locals-test--config-safe-p '((t ("x" . "y")) . tail)))
   (should-not (safe-locals-test--config-safe-p '((t ("x" . "y") . tail))))
   (should-not (safe-locals-test--config-safe-p '((t (x . "y")))))
+  (should-not (safe-locals-test--config-safe-p '(((shell-command "x") ("x" . "y")))))
+  (should-not (safe-locals-test--config-safe-p '((delete-file ("x" . "y")))))
+  (should-not (safe-locals-test--config-safe-p '((42 ("x" . "y")))))
   (should-not (safe-locals-test--config-safe-p "just check"))
   (should-not (safe-locals-test--config-safe-p 'just)))
 

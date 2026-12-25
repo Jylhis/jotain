@@ -1,4 +1,5 @@
 import React from "react";
+import { boxText } from "../Button/box-text.jsx";
 import { Icon } from "../Icon/Icon.jsx";
 import { useFocusHandoff } from "../Modal/focus.js";
 
@@ -42,7 +43,7 @@ export function Toast({
       <span className="ds-toast__body">{children}</span>
       {action ? (
         <button type="button" className="ds-toast__action" onClick={action.onClick}>
-          {action.label}
+          {boxText(action.label)}
         </button>
       ) : null}
       {onDismiss ? (

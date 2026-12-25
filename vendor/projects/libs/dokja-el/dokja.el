@@ -280,13 +280,15 @@ The backend steps aside when there is no dokja program or index."
 
 (defun dokja--search-candidates (root query table)
   "Return the candidates of QUERY in ROOT.
-Record each symbol in the hash TABLE."
+Record each symbol in the hash TABLE, which the selection reads; a
+label that an earlier query returned still counts as a candidate."
   (condition-case err
-      (let (cands)
+      (let ((seen (make-hash-table :test #'equal)) cands)
         (dolist (symbol (dokja--symbols
                          (dokja--explore root (split-string query) "source" t)))
           (let ((label (dokja--symbol-label symbol)))
-            (unless (gethash label table)
+            (unless (gethash label seen)
+              (puthash label t seen)
               (puthash label symbol table)
               (push label cands))))
         (nreverse cands))

@@ -264,6 +264,11 @@ const buildCore = (base, version) => {
     breakpoints: { ...dims(base.breakpoint), ...notes(base.breakpoint) },
     zIndex: { ...num(base.z), ...notes(base.z) },
     borderWidth: { ...dims(base.border), ...notes(base.border) },
+    parts: {
+      ...Object.fromEntries(tokensOf(base.part).map(([k, t]) =>
+        [k, typeof t.$value === "number" ? t.$value : dim(t.$value)])),
+      ...notes(base.part),
+    },
     focus: { ...dims(base.focus), ...notes(base.focus) },
     density,
     desktop,

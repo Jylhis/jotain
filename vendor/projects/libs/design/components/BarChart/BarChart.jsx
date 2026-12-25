@@ -46,23 +46,26 @@ export function BarChart({
           </div>
         ))}
       </div>
-      <table className="ds-sr-only">
-        <caption>{caption ?? summary}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{labelHeader}</th>
-            <th scope="col">{valueHeader}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              <th scope="row">{r.label}</th>
-              <td>{reading(r.value)}</td>
+      {/* A table ignores the 1px box of ds-sr-only, so the box is around it. */}
+      <div className="ds-sr-only">
+        <table>
+          <caption>{caption ?? summary}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{labelHeader}</th>
+              <th scope="col">{valueHeader}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i}>
+                <th scope="row">{r.label}</th>
+                <td>{reading(r.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {caption ? <figcaption className="ds-barchart__caption">{caption}</figcaption> : null}
     </figure>
   );

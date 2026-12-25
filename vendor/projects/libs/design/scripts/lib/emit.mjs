@@ -200,6 +200,9 @@ export const emitTokensCss = (core, def) => {
   out.push("  /* Border widths */");
   for (const [k, v] of Object.entries(core.borderWidth))
     if (k !== "notes") out.push(`  --border-${k}: ${v};`);
+  out.push("  /* Drawn parts of components */");
+  for (const [k, v] of Object.entries(core.parts))
+    if (k !== "notes") out.push(`  --part-${k}: ${v};${typeof v === "number" ? " /* @kind other */" : ""}`);
   out.push("  /* Z-index layers */");
   for (const [k, v] of Object.entries(core.zIndex))
     if (k !== "notes") out.push(`  --z-${k}: ${v}; /* @kind other */`);
@@ -357,6 +360,7 @@ export const emitTokensData = (core, theme) => {
     breakpoints: core.breakpoints,
     zIndex: core.zIndex,
     borderWidth: core.borderWidth,
+    parts: core.parts,
     focus: core.focus,
     density: core.density,
     motion: core.motion,

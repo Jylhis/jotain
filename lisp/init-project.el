@@ -136,12 +136,18 @@ Labels include the parent root, so same-named projects stay distinct."
 
 (defun my-project--compile-multi-config-safe-p (value)
   "Return non-nil when VALUE is a safe `compile-multi-dir-local-config'.
-VALUE must be a proper list of conses whose cdr is a proper list of
-\(NAME . COMMAND) conses with both parts strings."
+VALUE must be a proper list of conses.  The car of each, the trigger,
+is t, a major mode symbol (its name ends in \"-mode\") or a regexp string:
+compile-multi evaluates a list trigger, so a list is not safe.  The cdr
+is a proper list of (NAME . COMMAND) conses with both parts strings."
   (and (proper-list-p value)
        (seq-every-p
         (lambda (entry)
           (and (consp entry)
+               (or (eq (car entry) t)
+                   (stringp (car entry))
+                   (and (symbolp (car entry))
+                        (string-suffix-p "-mode" (symbol-name (car entry)))))
                (proper-list-p (cdr entry))
                (seq-every-p (lambda (cmd)
                               (and (consp cmd)
